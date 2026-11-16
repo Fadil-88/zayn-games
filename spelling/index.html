@@ -41,6 +41,10 @@ header h1{margin:0;flex:1;min-width:0;font-size:clamp(22px,5.4vw,34px);line-heig
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tab{border:0;border-radius:16px;padding:10px 6px;font-size:clamp(16px,4.2vw,20px);font-weight:800;background:var(--panel);color:var(--muted);box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .tab[aria-selected="true"]{background:var(--yellow);color:#2a1d00}
+.lists{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.listbtn{border:0;border-radius:16px;padding:8px 6px;font-size:clamp(18px,4.6vw,22px);font-weight:800;background:var(--panel2);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25);line-height:1.1}
+.listbtn small{display:block;font-size:14px;font-weight:700;opacity:.8}
+.listbtn.on{background:var(--sky);color:#06202a}
 .card{background:var(--panel);border-radius:22px;padding:16px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 h2{margin:0 0 8px;font-size:22px;line-height:1.1}
 h3{margin:12px 0 6px;font-size:18px;color:var(--yellow)}
@@ -146,6 +150,7 @@ p{margin:0}
     <button class="tab" role="tab" id="tab-words" aria-selected="false">📖 Words</button>
     <button class="tab" role="tab" id="tab-progress" aria-selected="false">⭐ Progress</button>
   </nav>
+  <div class="lists" id="lists" role="group" aria-label="Spelling list"></div>
 
   <!-- ===== PLAY ===== -->
   <section id="view-play">
@@ -227,7 +232,7 @@ p{margin:0}
       <div id="progSets"></div>
     </div>
     <div class="card" style="text-align:center">
-      <p class="muted" style="margin-bottom:10px">Grown-ups: clear all progress on this device.</p>
+      <p class="muted" style="margin-bottom:10px" id="resetNote">Grown-ups: clear this list's progress on this device.</p>
       <div class="confirm" id="resetArea"><button class="big alt" id="resetBtn">Reset progress</button></div>
     </div>
   </section>
@@ -238,9 +243,20 @@ p{margin:0}
 (function(){
 try{ document.getElementById("nojs").remove(); }catch(e){}
 const $=id=>document.getElementById(id);
-const ROUND=10, SET_SIZE=13;
-const SETS=[]; for(let i=0;i<WORDS.length;i+=SET_SIZE) SETS.push(WORDS.slice(i,i+SET_SIZE));
-const BY={}; WORDS.forEach((e,i)=>BY[e[0]]={w:e[0],clue:e[1],pic:e[2],mis:e[3],set:Math.floor(i/SET_SIZE)});
+const ROUND=10;
+// Which spelling list is open. Each list has its own word sets and its own saved progress.
+let LIST, LW, SETS, BY, P;
+function loadList(i){
+  LIST=LISTS[i]||LISTS[0]; LW=LIST.words;
+  SETS=[]; for(let k=0;k<LW.length;k+=LIST.setSize) SETS.push(LW.slice(k,k+LIST.setSize));
+  BY={}; LW.forEach((e,k)=>BY[e[0]]={w:e[0],clue:e[1],pic:e[2],mis:e[3],set:Math.floor(k/LIST.setSize)});
+  P={words:{},sets:[0],mode:"mix"};
+  try{ const raw=localStorage.getItem(LIST.key); if(raw){ const p=JSON.parse(raw); if(p&&p.words) P=Object.assign(P,p); } }catch(e){}
+  try{ localStorage.setItem("spelling-list",LIST.id); }catch(e){}
+}
+let startList=0; try{ startList=Math.max(0,LISTS.findIndex(l=>l.id===localStorage.getItem("spelling-list"))); }catch(e){}
+loadList(startList);
+window.__sp={get words(){return LW;},get list(){return LIST.id;}};
 const low=s=>s.toLowerCase();
 const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -251,9 +267,7 @@ function fill(clue,word){ const at0=clue.indexOf("___")===0; const w=at0?word[0]
 function clueHTML(clue,inner){ const p=clue.split("___"); return esc(p[0])+inner+esc(p[1]); }
 
 // ================= Saved progress (this device only) =================
-let P={words:{},sets:[0],mode:"mix"};
-try{ const raw=localStorage.getItem("spelling-safari-v1"); if(raw){ const p=JSON.parse(raw); if(p&&p.words) P=Object.assign(P,p); } }catch(e){}
-function save(){ try{ localStorage.setItem("spelling-safari-v1",JSON.stringify(P)); }catch(e){} }
+function save(){ try{ localStorage.setItem(LIST.key,JSON.stringify(P)); }catch(e){} }
 function st(w){ return P.words[w]||(P.words[w]={box:0,right:0,wrong:0}); }  // use only when recording an answer
 const boxOf=w=>(P.words[w]?P.words[w].box:0);
 
@@ -295,6 +309,14 @@ const MODES=[
   {id:"spot",icon:"🔎",name:"Spot the mistake",desc:"Find the word spelled wrong"},
   {id:"mix",icon:"🎯",name:"Mix it up",desc:"A bit of everything"},
 ];
+function renderLists(){
+  const box=$("lists"); box.innerHTML="";
+  LISTS.forEach((l,i)=>{ const b=document.createElement("button"); b.className="listbtn"+(l===LIST?" on":"");
+    b.innerHTML=`📋 ${l.name}<small>${l.words.length} words</small>`; b.setAttribute("aria-pressed",String(l===LIST));
+    b.addEventListener("click",()=>{ if(l===LIST) return; loadList(i); refSet=0; refWord=null; $("done").hidden=true; $("round").hidden=true; $("setup").hidden=false; renderLists(); renderSetup(); resetDetail();
+      if(!$("view-words").hidden) renderRef(); if(!$("view-progress").hidden) renderProgress(); tone([523,659],"triangle",.07); });
+    box.appendChild(b); });
+}
 function renderSetup(){
   const box=$("setChips"); box.innerHTML="";
   SETS.forEach((s,i)=>{
@@ -334,7 +356,7 @@ function pickNext(){
 function startRound(){
   if(!poolWords().length) return;
   R={n:0,right:0,streak:0,best:0,retries:[],recent:[],missed:new Set()};
-  $("setup").hidden=true; $("done").hidden=true; $("round").hidden=false;
+  $("setup").hidden=true; $("done").hidden=true; $("round").hidden=false; $("lists").hidden=true; track("spelling-"+LIST.id);
   track("spelling-round-started"); track("spelling-mode-"+P.mode); tone([392,523,659]); askNext();
 }
 function updTrack(){
@@ -460,7 +482,7 @@ function sentHTML(e,spelled){ const p=e.clue.split("___"), at0=e.clue.indexOf("_
 function setupSpot(){
   $("build").hidden=true; $("buildCtl").hidden=true; $("spot").hidden=false; $("cue").hidden=true; $("choices").hidden=true;
   $("ask").textContent="🔎 One underlined word is spelled wrong. Tap that sentence!";
-  const others=shuffle(WORDS.map(x=>x[0]).filter(x=>x!==Q.w)).slice(0,2);
+  const others=shuffle(LW.map(x=>x[0]).filter(x=>x!==Q.w)).slice(0,2);
   Q.step2=false;
   Q.sents=shuffle([{w:Q.w,bad:true},...others.map(w=>({w,bad:false}))]);
   const sb=$("sents"); sb.innerHTML="";
@@ -519,7 +541,7 @@ addEventListener("keydown",e=>{
 });
 
 function finish(){
-  $("round").hidden=true; $("done").hidden=false;
+  $("round").hidden=true; $("done").hidden=false; $("lists").hidden=false;
   const stars=R.right>=ROUND?3:R.right>=7?2:R.right>=4?1:0;
   $("doneStars").textContent="⭐".repeat(stars)+"☆".repeat(3-stars);
   $("doneTitle").textContent=stars===3?"Perfect safari! 🏆":"Great exploring! 🦁";
@@ -544,6 +566,7 @@ function renderRef(){
   SETS[refSet].forEach(e=>{ const b=document.createElement("button"); b.className="wbtn"+(e[0]===refWord?" cur":""); b.innerHTML=`<span>${e[2]}</span>${esc(e[0])}`;
     b.addEventListener("click",()=>{ refWord=e[0]; showDetail(); renderRef(); say(e[0]); try{ $("detail").scrollIntoView({behavior:"smooth",block:"start"}); }catch(_){} }); wb.appendChild(b); });
 }
+function resetDetail(){ $("dPic").textContent="📖"; $("dWord").textContent="Tap a word"; $("dClue").innerHTML=""; $("dTip").hidden=true; }
 function showDetail(){
   const e=BY[refWord]; if(!e) return;
   $("dPic").textContent=e.pic; $("dWord").textContent=e.w;
@@ -554,14 +577,14 @@ $("dHear").addEventListener("click",()=>{ const e=BY[refWord]; if(e) say(e.w+". 
 
 // ================= Progress =================
 function renderProgress(){
-  const counts=[0,0,0,0,0,0]; WORDS.forEach(e=>counts[boxOf(e[0])]++);
-  const tried=WORDS.length-counts[0];
-  $("progSummary").textContent=tried?`You've tried ${tried} of ${WORDS.length} words. ${counts[5]} mastered, ${counts[4]} good, ${counts[2]+counts[3]} learning, ${counts[1]} tricky.`:"Play a round and your words will light up here!";
+  const counts=[0,0,0,0,0,0]; LW.forEach(e=>counts[boxOf(e[0])]++);
+  const tried=LW.length-counts[0];
+  $("progSummary").textContent=tried?`${LIST.name}: you've tried ${tried} of ${LW.length} words. ${counts[5]} mastered, ${counts[4]} good, ${counts[2]+counts[3]} learning, ${counts[1]} tricky.`:"Play a round and your words will light up here!";
   $("progSets").innerHTML=SETS.map((s,i)=>`<h3>Set ${i+1}</h3><div class="plist">${s.map(e=>`<span class="b${boxOf(e[0])}">${esc(e[0])}</span>`).join("")}</div>`).join("");
 }
 function askReset(){
   $("resetArea").innerHTML=`<span style="font-weight:700">Clear all spelling progress?</span><button class="big" id="resetYes" style="background:var(--red);color:#3a0000">Yes, clear</button><button class="big alt" id="resetNo">No</button>`;
-  $("resetYes").addEventListener("click",()=>{ P.words={}; save(); restoreReset(); renderProgress(); });
+  $("resetYes").addEventListener("click",()=>{ P.words={}; save(); restoreReset(); renderProgress(); renderSetup(); });
   $("resetNo").addEventListener("click",restoreReset);
 }
 function restoreReset(){
@@ -570,7 +593,7 @@ function restoreReset(){
 }
 $("resetBtn").addEventListener("click",askReset);
 
-renderSetup();
+renderLists(); renderSetup();
 })();
 </script>
 <script>/* offline: save the arcade on this device */if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){});});</script>

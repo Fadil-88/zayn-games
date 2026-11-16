@@ -1,4 +1,4 @@
-// Zayn's spelling list. Each entry: [word, clue sentence with ___ for the word, picture, a common misspelling]
+// Zayn's spelling lists. List 1 = WORDS. List 2 = WORDS2 (built further down). Each entry: [word, clue sentence with ___ for the word, picture, a common misspelling]
 // Proper nouns keep their capital letter; checking ignores capitals.
 const WORDS=[
 ["eleven","Ten plus one makes ___.","🔟","elevin"],
@@ -81,7 +81,7 @@ const WORDS=[
 ["kites","We flew our ___ on a windy day.","🪁","kytes"],
 ["emblems","The flag and the coat of arms are national ___.","🏳️","emblums"],
 ["made","I ___ a birthday card for my friend.","💌","mayd"],
-["gave","She ___ me a pencil to use.","✏️","gaive"],
+["gave","She ___ her friend a big hug.","🤗","gaive"],
 ["drank","He ___ a glass of cold water.","🥛","dranck"],
 ["came","My friend ___ to my house to play.","🚪","caim"],
 ["caught","The goalkeeper ___ the ball.","🧤","cought"],
@@ -211,4 +211,34 @@ const SPELL_TIPS={
   animal:"<b>an-i-mal</b>.",
   time:"<b>t-i-m-e</b>. The magic e makes the i say its name.",
   tribal:"<b>tribe + al</b>. Drop the e.",
+  because:"<b>be + cause</b>. The 'or' sound is spelled <b>au</b>.",
+  walk:"The <b>l is silent</b>: w-a-l-k.",
+  pencil:"<b>pen + cil</b>. The c sounds like s.",
+  collect:"<b>col + lect</b>, with a double l.",
+  compare:"<b>com + pare</b>. It ends with a magic e.",
+  present:"<b>pres + ent</b>.",
+  community:"<b>com-mu-ni-ty</b>, with a double m.",
+  Republic:"<b>Re-pub-lic</b>. Here it starts with a capital letter.",
 };
+
+// ===== List 2: Standard One, Term One spelling list (2026), in the order of the sheet's columns =====
+const NEW2={
+  because:["because","I wore a coat ___ it was cold.","🧥","becuase"],
+  walk:["walk","We ___ to the park after dinner.","🚶","wolk"],
+  pencil:["pencil","I write my name with a ___.","✏️","pensil"],
+  collect:["collect","Bees ___ nectar from the flowers.","🐝","colect"],
+  compare:["compare","Let's ___ our drawings. Which one is bigger?","⚖️","compair"],
+  present:["present","I got a birthday ___ from Grandma.","🎁","presant"],
+  community:["community","Everyone in our ___ helped clean the beach.","🏘️","comunity"],
+  Republic:["Republic","We have a holiday on ___ Day.","🏛️","Repablic"],
+};
+const LIST2_ORDER=("class because walk time school place table eleven eighteen freedom drums "+
+  "teacher children garden planting pencil collect compare present repeat visited digital "+
+  "September biggest smallest people medicine headline batsman fellow rearing disobey made "+
+  "cleanliness ecosystem community cucumber plough medalist stadium newspaper unkind ethnic gave "+
+  "invisible outstanding previous illegal breathe cardinal French backbone Republic variety caught").split(" ");
+const WORDS2=LIST2_ORDER.map(w=>NEW2[w]||WORDS.find(e=>e[0]===w));
+const LISTS=[
+  {id:"l1", name:"List 1", words:WORDS, setSize:13, key:"spelling-safari-v1"},
+  {id:"l2", name:"List 2", words:WORDS2, setSize:11, key:"spelling-safari-l2-v1"},
+];

@@ -13,20 +13,22 @@
    IDEA: an upright arcade cabinet — marquee, bezel, glowing CRT
    PICTURE: the live game screen itself, as tall as the phone allows
    COLOUR+TYPE: midnight violet cabinet, sunset yellow + hot pink + cyan; Press Start 2P
-   LAYOUT: marquee strip, screen, one line of help */
+   LAYOUT: marquee strip, screen, help, control bar (pause left, sound right) */
 :root{color-scheme:dark;--bg:#0d0722;--cab:#1b0f3d;--ink:#f4f0ff;--dim:#b9aee0;--sun:#ffe14d;--hot:#ff4fd8;--cy:#2ee6ff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#2a1460 0%,var(--bg) 60%);color:var(--ink);font:500 15px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#2a1460 0%,var(--bg) 60%);color:var(--ink);font:500 15px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
 .cab{width:min(100%,560px);margin:0 auto;padding:10px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:100dvh}
-.marq{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#2b1766,#1b0f3d);box-shadow:inset 0 1px 0 #ffffff22,0 0 24px #ff4fd833}
+.marq{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#2b1766,#1b0f3d);box-shadow:inset 0 1px 0 #ffffff22,0 0 24px #ff4fd833}
 h1{margin:0;font:400 clamp(15px,4.6vw,24px)/1.05 "Press Start 2P",monospace;color:var(--sun);text-shadow:3px 3px 0 var(--hot);letter-spacing:1px;white-space:nowrap}
-.btns{display:flex;gap:8px}
+.bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar a{color:var(--sun);font-weight:500;text-align:center}
+.bar button{min-width:96px;font-size:11px}
 button{font:400 9px/1 "Press Start 2P",monospace;color:var(--ink);background:#120a2c;border:2px solid #4a3591;border-radius:8px;min-height:44px;min-width:44px;padding:0 10px;cursor:pointer}
 button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
@@ -41,14 +43,14 @@ button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
 <main class="cab">
   <header class="marq">
     <h1>Nebula Raiders 2</h1>
-    <div class="btns">
-      <button id="pz" aria-pressed="false">Pause</button>
-      <button id="snd" aria-pressed="false">Sound</button>
-    </div>
   </header>
   <div class="bezel"><div class="screen"><canvas id="cv" aria-label="Game screen"></canvas></div></div>
   <p class="help"><b>Drag</b> anywhere on the screen to fly — your ship fires by itself. Keyboard: <b>arrows/WASD</b> to move, <b>P</b> to pause. Diving aliens pay double.</p>
-  <p class="help"><a href="../">← Zayn's Arcade</a></p>
+  <nav class="bar">
+    <button id="pz" aria-pressed="false">Pause</button>
+    <a href="../">← Zayn's Arcade</a>
+    <button id="snd" aria-pressed="false">Sound</button>
+  </nav>
 </main>
 <script>
 {
@@ -226,10 +228,11 @@ requestAnimationFrame(loop);
 /* input */
 let drag=null;
 function primary(){if(st==='title')start();else if(st==='over'){if(overLock<=0)start()}else if(paused){paused=false;setPz()}}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={x:e.clientX,y:e.clientY};primary()});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const r=cv.getBoundingClientRect(),k=W/r.width,dx=(e.clientX-drag.x)*k*1.3,dy=(e.clientY-drag.y)*k*1.3;drag.x=e.clientX;drag.y=e.clientY;
+/* the whole page is the touch pad: start a drag anywhere except on a button or link */
+document.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;e.preventDefault();audio();drag={x:e.clientX,y:e.clientY,id:e.pointerId};primary()});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();const r=cv.getBoundingClientRect(),k=W/r.width,dx=(e.clientX-drag.x)*k*1.3,dy=(e.clientY-drag.y)*k*1.3;drag.x=e.clientX;drag.y=e.clientY;
  if(st==='play'&&!paused&&P.alive){P.x+=dx;P.y+=dy;clampP()}});
-const end=()=>{drag=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+const end=e=>{if(drag&&e.pointerId===drag.id)drag=null};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))e.preventDefault();
  K[k]=true;if(k===' '||k==='enter'){audio();primary()}if(k==='p'&&st==='play'){paused=!paused;setPz()}});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false});

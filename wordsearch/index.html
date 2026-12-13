@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Word Detective">
+<meta name="theme-color" content="#0f2a3d">
+<title>Word Detective</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='18' fill='%2314a3a3'/%3E%3Ccircle cx='40' cy='40' r='22' fill='%23fff' stroke='%23123' stroke-width='7'/%3E%3Cpath d='M56 56l20 20' stroke='%23123' stroke-width='10' stroke-linecap='round'/%3E%3Ctext x='40' y='49' font-family='Arial' font-weight='bold' font-size='26' text-anchor='middle' fill='%23e8553e'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<script data-goatcounter="https://zayngames.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+:root{--bg:#0f2a3d;--bg2:#08161f;--panel:#173d57;--ink:#f3fbff;--muted:#a9cbe0;--gold:#ffd23a;--teal:#14c7c7;--font:"Baloo 2","Comic Sans MS",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg2)}
+body{min-height:100vh;font-family:var(--font);color:var(--ink);background:radial-gradient(ellipse 120% 70% at 50% 0%,#1d5a7a 0%,var(--bg) 55%,var(--bg2) 100%) no-repeat;
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font-family:inherit;cursor:pointer}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px;margin:0 auto 8px}
+.top a,.top button{color:var(--ink);text-decoration:none;font-weight:800;font-size:18px;background:rgba(255,255,255,.1);border:0;border-radius:999px;padding:6px 14px}
+.stars{font-weight:800;font-size:18px;color:var(--gold)}
+.screen{max-width:760px;margin:0 auto;display:none;flex-direction:column;align-items:center;gap:14px}
+.screen.on{display:flex}
+h1{margin:4px 0 0;font-size:clamp(34px,9vw,54px);line-height:1;color:var(--gold);text-shadow:0 4px 0 rgba(0,0,0,.35);text-align:center}
+.sub{margin:0;color:var(--muted);font-size:19px;text-align:center}
+h2{margin:8px 0 0;font-size:22px;align-self:flex-start}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:100%}
+.choice{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel);color:var(--ink);border:3px solid transparent;border-radius:20px;padding:12px 8px;font-size:19px;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.choice .e{font-size:38px;line-height:1.1}
+.choice small{font-weight:600;color:var(--muted);font-size:14px}
+.choice.sel{border-color:var(--gold);background:#22557a}
+.big{font-size:26px;font-weight:800;padding:12px 40px;border:0;border-radius:999px;background:var(--gold);color:#2a1d00;box-shadow:0 6px 0 #a5800c}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #a5800c}
+/* game */
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:800;font-size:18px}
+.pill{background:rgba(255,255,255,.1);border-radius:999px;padding:4px 14px}
+.pill button{background:none;border:0;color:var(--ink);font-weight:800;font-size:18px;padding:0}
+#boardWrap{position:relative;width:min(100%,560px,calc(100vh - 250px));min-width:280px;aspect-ratio:1;background:#fdfaf0;border-radius:18px;box-shadow:0 8px 0 rgba(0,0,0,.35);padding:6px;touch-action:none}
+#lines{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);pointer-events:none}
+#grid{position:absolute;inset:6px;display:grid}
+.cell{display:flex;align-items:center;justify-content:center;color:#1b2a36;font-weight:800;line-height:1;border-radius:50%}
+.cell.hint{animation:pulse .6s ease-in-out 4}
+@keyframes pulse{50%{background:#ffd23a;transform:scale(1.25)}}
+#words{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:620px}
+.w{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:999px;padding:4px 12px 4px 8px;font-size:19px;font-weight:800;letter-spacing:.5px;transition:opacity .3s}
+.w.found{opacity:.55;text-decoration:line-through;text-decoration-thickness:3px}
+.w .e{font-size:22px}
+.msg{min-height:28px;font-size:20px;font-weight:800;color:var(--gold);text-align:center}
+/* win */
+#winBox{background:var(--panel);border-radius:26px;padding:22px;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.35);width:min(100%,460px)}
+#winBox .trophy{font-size:72px;line-height:1}
+#winBox p{font-size:20px;margin:8px 0}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.ghost{font-size:20px;font-weight:800;padding:10px 22px;border-radius:999px;border:3px solid rgba(255,255,255,.35);background:none;color:var(--ink)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+.pop{position:fixed;pointer-events:none;font-size:34px;z-index:8;animation:up 1s ease-out forwards}
+@keyframes up{to{transform:translateY(-80px) scale(1.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cell.hint{animation:none;background:#ffd23a}.pop{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../" aria-label="Back to Zayn's Arcade">🏠 Arcade</a>
+  <span class="stars" id="starCount">⭐ 0</span>
+  <button id="soundBtn" aria-label="Sound on or off">🔊</button>
+</div>
+
+<!-- START -->
+<section class="screen on" id="start">
+  <h1>🔍 Word Detective</h1>
+  <p class="sub">Find the hidden words! Drag across the letters, or tap the first and last letter.</p>
+  <h2>1. Pick a theme</h2>
+  <div class="choices" id="themeChoices"></div>
+  <h2>2. Pick a level</h2>
+  <div class="choices" id="levelChoices"></div>
+  <button class="big" id="goBtn">Start! ▶</button>
+</section>
+
+<!-- GAME -->
+<section class="screen" id="game">
+  <div class="bar">
+    <span class="pill" id="themeLabel"></span>
+    <span class="pill">⏱️ <span id="time">0:00</span></span>
+    <span class="pill">✅ <span id="foundCount">0</span>/<span id="totalCount">0</span></span>
+    <span class="pill"><button id="hintBtn">💡 Hint</button></span>
+    <span class="pill"><button id="backBtn">↩ Themes</button></span>
+  </div>
+  <div id="boardWrap"><svg id="lines"></svg><div id="grid"></div></div>
+  <div class="msg" id="msg"></div>
+  <div id="words"></div>
+</section>
+
+<!-- WIN -->
+<section class="screen" id="win">
+  <div id="winBox">
+    <div class="trophy">🏆</div>
+    <h1 style="font-size:38px">You found them all!</h1>
+    <p id="winText"></p>
+    <p id="winStars" style="font-size:40px;margin:4px 0"></p>
+    <p id="bestText" style="color:var(--muted)"></p>
+    <div class="row">
+      <button class="big" id="againBtn">Play again ▶</button>
+      <button class="ghost" id="menuBtn">New theme</button>
+    </div>
+  </div>
+</section>
+<canvas id="confetti"></canvas>
+
+<script src="../spelling/words.js"></script>
+<script>
+/* ---------- Word lists ---------- */
+const THEMES={
+  animals:{name:"Animals",e:"🦁",words:[["LION","🦁"],["TIGER","🐯"],["ZEBRA","🦓"],["MONKEY","🐒"],["GIRAFFE","🦒"],["PANDA","🐼"],["RABBIT","🐰"],["TURTLE","🐢"],["PARROT","🦜"],["HORSE","🐴"],["KOALA","🐨"],["EAGLE","🦅"],["SNAKE","🐍"],["CAMEL","🐫"],["FROG","🐸"],["BEAR","🐻"]]},
+  space:{name:"Space",e:"🚀",words:[["ROCKET","🚀"],["PLANET","🪐"],["MOON","🌙"],["STAR","⭐"],["COMET","☄️"],["ALIEN","👽"],["ORBIT","🛰️"],["SATURN","🪐"],["MARS","🔴"],["EARTH","🌍"],["GALAXY","🌌"],["SUN","☀️"],["ASTEROID","🪨"],["LAUNCH","🔥"]]},
+  dinos:{name:"Dinosaurs",e:"🦖",words:[["TREX","🦖"],["RAPTOR","🦖"],["FOSSIL","🦴"],["EGG","🥚"],["ROAR","📢"],["CLAW","🐾"],["TAIL","🦕"],["BONES","🦴"],["JUNGLE","🌴"],["VOLCANO","🌋"],["SPIKES","🦔"],["HORN","🦏"],["SWAMP","🐊"],["NEST","🪺"]]},
+  ocean:{name:"Ocean",e:"🐳",words:[["SHARK","🦈"],["WHALE","🐳"],["CRAB","🦀"],["OCTOPUS","🐙"],["DOLPHIN","🐬"],["FISH","🐟"],["CORAL","🪸"],["SEAHORSE","🐠"],["WAVE","🌊"],["SHELL","🐚"],["SQUID","🦑"],["BOAT","⛵"],["SEAL","🦭"],["TURTLE","🐢"]]},
+  food:{name:"Yummy Food",e:"🍕",words:[["PIZZA","🍕"],["MANGO","🥭"],["APPLE","🍎"],["BANANA","🍌"],["COOKIE","🍪"],["BREAD","🍞"],["RICE","🍚"],["CHEESE","🧀"],["GRAPES","🍇"],["CAKE","🎂"],["CORN","🌽"],["HONEY","🍯"],["DOUBLES","🫓"],["CARROT","🥕"]]},
+  robots:{name:"Robots & AI",e:"🤖",words:[["ROBOT","🤖"],["CLAUDE","💬"],["CODE","💻"],["CHIP","🔲"],["COMPUTER","🖥️"],["GAME","🎮"],["PIXEL","🟦"],["LASER","🔦"],["SCREEN","📺"],["MOUSE","🖱️"],["BUTTON","🔘"],["BATTERY","🔋"],["SENSOR","📡"],["IDEA","💡"]]}
+};
+function spellingTheme(list,name){
+  if(!Array.isArray(list)) return null;
+  const seen=new Set(), words=[];
+  for(const e of list){ if(!e) continue; const w=String(e[0]).toUpperCase(); if(/^[A-Z]{3,10}$/.test(w)&&!seen.has(w)){seen.add(w);words.push([w,e[2]||"📝"]);} }
+  return words.length>=6?{name,e:"📝",words,spelling:true}:null;
+}
+try{ const t1=spellingTheme(typeof WORDS!=="undefined"?WORDS:null,"Spelling List 1"); if(t1) THEMES.spell1=t1; }catch(e){}
+try{ const t2=spellingTheme(typeof WORDS2!=="undefined"?WORDS2:null,"Spelling List 2"); if(t2) THEMES.spell2=t2; }catch(e){}
+
+const LEVELS={
+  easy:{name:"Easy",e:"🙂",note:"→ and ↓ only",size:8,count:6,dirs:[[0,1],[1,0]]},
+  medium:{name:"Medium",e:"😎",note:"adds diagonals ↘",size:10,count:8,dirs:[[0,1],[1,0],[1,1],[-1,1]]},
+  hard:{name:"Hard",e:"🤯",note:"backwards too!",size:12,count:10,dirs:[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]]}
+};
+const COLORS=["#ff6b6b","#4dabf7","#51cf66","#ffa94d","#cc5de8","#20c997","#f783ac","#fcc419","#748ffc","#ff922b"];
+
+/* ---------- Saved stuff ---------- */
+const KEY="word-detective-v1";
+let save={stars:0,best:{},theme:"animals",level:"easy",sound:true};
+try{ Object.assign(save,JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){}
+function store(){ try{ localStorage.setItem(KEY,JSON.stringify(save)); }catch(e){} }
+if(!THEMES[save.theme]) save.theme="animals";
+if(!LEVELS[save.level]) save.level="easy";
+
+const $=id=>document.getElementById(id);
+function showStars(){ $("starCount").textContent="⭐ "+save.stars; }
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id)); }
+
+/* ---------- Sound ---------- */
+let ac=null;
+function tone(freq,dur,when=0,type="sine",vol=.18){
+  if(!save.sound) return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime+when, o=ac.createOscillator(), g=ac.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sfx={
+  tick:()=>tone(660,.05,0,"triangle",.06),
+  found:()=>{tone(523,.15);tone(659,.15,.1);tone(784,.25,.2);},
+  miss:()=>tone(200,.18,0,"square",.05),
+  win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.25,i*.13,"triangle",.16))
+};
+function say(text){
+  if(!save.sound||!window.speechSynthesis) return;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.rate=.9; u.lang="en-US"; speechSynthesis.speak(u); }catch(e){}
+}
+function setSoundBtn(){ $("soundBtn").textContent=save.sound?"🔊":"🔇"; }
+$("soundBtn").onclick=()=>{ save.sound=!save.sound; store(); setSoundBtn(); };
+
+/* ---------- Start screen ---------- */
+function buildChoices(){
+  const tc=$("themeChoices"); tc.innerHTML="";
+  for(const [id,t] of Object.entries(THEMES)){
+    const b=document.createElement("button"); b.className="choice"+(save.theme===id?" sel":"");
+    b.innerHTML=`<span class="e">${t.e}</span>${t.name}`;
+    b.onclick=()=>{save.theme=id;store();buildChoices();sfx.tick();};
+    tc.appendChild(b);
+  }
+  const lc=$("levelChoices"); lc.innerHTML="";
+  for(const [id,l] of Object.entries(LEVELS)){
+    const b=document.createElement("button"); b.className="choice"+(save.level===id?" sel":"");
+    b.innerHTML=`<span class="e">${l.e}</span>${l.name}<small>${l.size}×${l.size} · ${l.note}</small>`;
+    b.onclick=()=>{save.level=id;store();buildChoices();sfx.tick();};
+    lc.appendChild(b);
+  }
+}
+$("goBtn").onclick=()=>newGame();
+$("backBtn").onclick=()=>{stopTimer();buildChoices();show("start");};
+$("menuBtn").onclick=()=>{buildChoices();show("start");};
+$("againBtn").onclick=()=>newGame();
+
+/* ---------- Puzzle maker ---------- */
+const rnd=n=>Math.floor(Math.random()*n);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+function makePuzzle(theme,level){
+  const N=level.size;
+  for(let attempt=0;attempt<40;attempt++){
+    const pool=shuffle(theme.words.filter(w=>w[0].length<=N).slice());
+    const grid=Array.from({length:N},()=>Array(N).fill(""));
+    const placed=[];
+    for(const [word,emoji] of pool){
+      if(placed.length>=level.count) break;
+      let ok=false;
+      for(let tries=0;tries<200&&!ok;tries++){
+        const [dr,dc]=level.dirs[rnd(level.dirs.length)];
+        const r0=rnd(N),c0=rnd(N), r1=r0+dr*(word.length-1), c1=c0+dc*(word.length-1);
+        if(r1<0||r1>=N||c1<0||c1>=N) continue;
+        let fits=true, overlap=0;
+        for(let i=0;i<word.length;i++){const ch=grid[r0+dr*i][c0+dc*i]; if(ch&&ch!==word[i]){fits=false;break;} if(ch) overlap++;}
+        if(!fits||overlap===word.length) continue;
+        for(let i=0;i<word.length;i++) grid[r0+dr*i][c0+dc*i]=word[i];
+        placed.push({word,emoji,r0,c0,r1,c1,found:false}); ok=true;
+      }
+    }
+    if(placed.length<Math.min(level.count,pool.length)) continue;
+    const A="ABCDEFGHIJKLMNOPRSTUWY";
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(!grid[r][c]) grid[r][c]=A[rnd(A.length)];
+    return {N,grid,words:placed};
+  }
+  return null;
+}
+
+/* ---------- Game ---------- */
+let P=null, theme=null, level=null, t0=0, timerId=null, hints=0, colorI=0, anchor=null, drag=null;
+function stopTimer(){ clearInterval(timerId); timerId=null; }
+function fmt(s){ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function newGame(){
+  theme=THEMES[save.theme]; level=LEVELS[save.level];
+  P=makePuzzle(theme,level); if(!P) return;
+  hints=0; colorI=0; anchor=null; drag=null; confEnd=0;
+  const N=P.N, g=$("grid");
+  g.style.gridTemplateColumns=g.style.gridTemplateRows=`repeat(${N},1fr)`;
+  g.innerHTML="";
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const d=document.createElement("div"); d.className="cell"; d.id=`c${r}_${c}`; d.textContent=P.grid[r][c]; g.appendChild(d);
+  }
+  $("lines").setAttribute("viewBox",`0 0 ${N} ${N}`); $("lines").innerHTML="";
+  $("themeLabel").textContent=theme.e+" "+theme.name+" · "+level.name;
+  $("totalCount").textContent=P.words.length; $("foundCount").textContent=0;
+  drawWords(); $("msg").textContent=theme.spelling?"These are your spelling words! 📝":"Find all the words!";
+  show("game"); sizeLetters();
+  stopTimer(); t0=Date.now(); $("time").textContent="0:00";
+  timerId=setInterval(()=>{$("time").textContent=fmt(Math.floor((Date.now()-t0)/1000));},500);
+}
+function drawWords(){
+  const w=$("words"); w.innerHTML="";
+  for(const it of P.words.slice().sort((a,b)=>a.word.localeCompare(b.word))){
+    const s=document.createElement("span"); s.className="w"+(it.found?" found":"");
+    s.innerHTML=`<span class="e">${it.emoji}</span>${it.word}`; w.appendChild(s);
+  }
+}
+function sizeLetters(){
+  if(!P) return; const W=$("grid").clientWidth||300;
+  document.querySelectorAll(".cell").forEach(c=>c.style.fontSize=Math.max(13,W/P.N*.55)+"px");
+}
+addEventListener("resize",sizeLetters);
+
+function cellAt(x,y){
+  const rc=$("grid").getBoundingClientRect(), N=P.N;
+  const c=Math.floor((x-rc.left)/rc.width*N), r=Math.floor((y-rc.top)/rc.height*N);
+  if(r<0||c<0||r>=N||c>=N) return null; return {r,c};
+}
+// Snap any drag to a straight line (8 directions) that stays inside the board
+function snap(a,b){
+  const dr=b.r-a.r, dc=b.c-a.c; if(!dr&&!dc) return {r:a.r,c:a.c};
+  const ang=Math.round(Math.atan2(dr,dc)/(Math.PI/4)); const sr=Math.round(Math.sin(ang*Math.PI/4)), sc=Math.round(Math.cos(ang*Math.PI/4));
+  let len=Math.max(Math.abs(dr),Math.abs(dc));
+  while(len>0){const r=a.r+sr*len,c=a.c+sc*len; if(r>=0&&c>=0&&r<P.N&&c<P.N) return {r,c}; len--;}
+  return {r:a.r,c:a.c};
+}
+function line(a,b,color,id,w=.78,op=.55){
+  const svg=$("lines"); let el=id&&document.getElementById(id);
+  if(!el){el=document.createElementNS("http://www.w3.org/2000/svg","line"); if(id) el.id=id; svg.appendChild(el);}
+  el.setAttribute("x1",a.c+.5);el.setAttribute("y1",a.r+.5);el.setAttribute("x2",b.c+.5);el.setAttribute("y2",b.r+.5);
+  el.setAttribute("stroke",color);el.setAttribute("stroke-width",w);el.setAttribute("stroke-linecap","round");el.setAttribute("opacity",op);
+  return el;
+}
+function clearTemp(){ const e=document.getElementById("tmp"); if(e) e.remove(); }
+
+const board=$("boardWrap");
+board.addEventListener("pointerdown",e=>{
+  if(!P) return; const cl=cellAt(e.clientX,e.clientY); if(!cl) return;
+  e.preventDefault(); try{board.setPointerCapture(e.pointerId);}catch(_){}
+  drag={start:anchor||cl,end:anchor?snap(anchor,cl):cl,moved:false,fromAnchor:!!anchor,downCell:cl};
+  line(drag.start,drag.end,COLORS[colorI%COLORS.length],"tmp"); sfx.tick();
+});
+board.addEventListener("pointermove",e=>{
+  if(!drag) return; const cl=cellAt(e.clientX,e.clientY); if(!cl) return;
+  const base=drag.fromAnchor?drag.start:drag.downCell;
+  const end=snap(base,cl);
+  if(end.r!==drag.end.r||end.c!==drag.end.c){ drag.end=end; drag.moved=true; if(!drag.fromAnchor) drag.start=base; line(drag.start,drag.end,COLORS[colorI%COLORS.length],"tmp"); sfx.tick(); }
+});
+function finish(){
+  if(!drag) return; const d=drag; drag=null;
+  // a tap on one letter (no drag) starts "tap mode": tap the last letter next
+  if(!d.fromAnchor&&!d.moved){ anchor=d.start; $("msg").textContent="Now tap the last letter 👆"; return; }
+  if(d.fromAnchor&&d.end.r===d.start.r&&d.end.c===d.start.c){ anchor=null; clearTemp(); $("msg").textContent=""; return; }
+  anchor=null; check(d.start,d.end);
+}
+board.addEventListener("pointerup",finish);
+board.addEventListener("pointercancel",()=>{drag=null;anchor=null;clearTemp();});
+
+function check(a,b){
+  const dr=Math.sign(b.r-a.r), dc=Math.sign(b.c-a.c), len=Math.max(Math.abs(b.r-a.r),Math.abs(b.c-a.c))+1;
+  let s=""; for(let i=0;i<len;i++) s+=P.grid[a.r+dr*i][a.c+dc*i];
+  const rev=s.split("").reverse().join("");
+  const hit=P.words.find(w=>!w.found&&(
+    (w.r0===a.r&&w.c0===a.c&&w.r1===b.r&&w.c1===b.c)||(w.r0===b.r&&w.c0===b.c&&w.r1===a.r&&w.c1===a.c)||
+    (w.word===s||w.word===rev)));
+  clearTemp();
+  if(hit){
+    hit.found=true; const col=COLORS[colorI++%COLORS.length];
+    line(a,b,col,null);
+    sfx.found(); say(hit.word.toLowerCase());
+    const n=P.words.filter(w=>w.found).length; $("foundCount").textContent=n;
+    const cheers=["Great job! 🎉","You found "+hit.word+"! "+hit.emoji,"Super detective! 🔍","Awesome! ⭐","Brilliant! 🌟"];
+    $("msg").textContent=cheers[rnd(cheers.length)];
+    popAt(b,hit.emoji); drawWords();
+    if(n===P.words.length) setTimeout(win,700);
+  }else if(len>1){
+    sfx.miss(); $("msg").textContent=s.length>=3?`"${s}" is not on the list. Keep looking! 🔎`:"Keep looking! 🔎";
+  }
+}
+function popAt(cell,emoji){
+  const el=document.getElementById(`c${cell.r}_${cell.c}`); if(!el) return;
+  const r=el.getBoundingClientRect(), p=document.createElement("div");
+  p.className="pop"; p.textContent=emoji; p.style.left=(r.left+r.width/2-17)+"px"; p.style.top=(r.top-10)+"px";
+  document.body.appendChild(p); setTimeout(()=>p.remove(),1000);
+}
+$("hintBtn").onclick=()=>{
+  if(!P) return; const left=P.words.filter(w=>!w.found); if(!left.length) return;
+  const w=left[rnd(left.length)]; hints++;
+  const el=document.getElementById(`c${w.r0}_${w.c0}`);
+  el.classList.remove("hint"); void el.offsetWidth; el.classList.add("hint");
+  $("msg").textContent=`💡 ${w.word} starts at the flashing letter!`; tone(880,.12);
+};
+
+function win(){
+  stopTimer(); const secs=Math.round((Date.now()-t0)/1000);
+  const earned=hints===0?3:hints<=2?2:1; save.stars+=earned;
+  const k=save.theme+"_"+save.level, prev=save.best[k];
+  const newBest=!prev||secs<prev; if(newBest) save.best[k]=secs; store(); showStars();
+  $("winText").textContent=`${P.words.length} words in ${fmt(secs)}`+(hints?` with ${hints} hint${hints>1?"s":""}.`:" with no hints!");
+  $("winStars").textContent="⭐".repeat(earned)+"☆".repeat(3-earned);
+  $("bestText").textContent=newBest?(prev?"🎉 New best time!":"First time finishing this one!"):`Your best: ${fmt(prev)}`;
+  show("win"); sfx.win(); say("You found them all! Great job, detective!"); confetti();
+}
+
+/* ---------- Confetti ---------- */
+let confEnd=0;
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv=$("confetti"), x=cv.getContext("2d"); cv.width=innerWidth; cv.height=innerHeight;
+  const bits=Array.from({length:140},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,s:6+Math.random()*7,a:Math.random()*6,c:COLORS[rnd(COLORS.length)]}));
+  confEnd=Date.now()+3200;
+  (function f(){
+    x.clearRect(0,0,cv.width,cv.height);
+    for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.a+=.15;x.save();x.translate(b.x,b.y);x.rotate(b.a);x.fillStyle=b.c;x.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);x.restore();}
+    if(Date.now()<confEnd) requestAnimationFrame(f); else x.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+setSoundBtn(); showStars(); buildChoices();
+</script>
+</body>
+</html>

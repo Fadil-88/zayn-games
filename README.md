@@ -10,6 +10,7 @@ Browser games made by Zayn and Claude. Play them at **https://fadil-88.github.io
 | Zayn's Chess | [/chess/](https://fadil-88.github.io/zayn-games/chess/) | Play Claude, or learn the Halloween Gambit |
 | Times Table Rocket | [/times/](https://fadil-88.github.io/zayn-games/times/) | Learn the 1 to 12 times tables with spaced repetition |
 | Spelling Safari | [/spelling/](https://fadil-88.github.io/zayn-games/spelling/) | Zayn's 103 spelling words: unscramble, fill the gaps, spot the mistake, with spaced repetition |
+| Word Detective | [/wordsearch/](https://fadil-88.github.io/zayn-games/wordsearch/) | Word search with 6 themes plus both spelling lists; easy, medium and hard grids, hints, stars and best times |
 | Sky Flyers | [/flying/](https://fadil-88.github.io/zayn-games/flying/) | Flying game with two pilots: letters, numbers, shapes and words for Zahra; a jet shooter with 5 courses, bosses, jets and upgrades for Zayn |
 | Balloon Pop | [/balloons/](https://fadil-88.github.io/zayn-games/balloons/) | Tap-to-pop balloons for little ones |
 

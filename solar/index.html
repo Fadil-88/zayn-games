@@ -1,0 +1,2927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zayn's Solar System Builder">
+<meta name="theme-color" content="#070a1c">
+<title>Zayn's Solar System Builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='18' fill='%230b1030'/%3E%3Ccircle cx='48' cy='48' r='34' fill='none' stroke='%2345e0ff' stroke-width='2' stroke-dasharray='4 4' opacity='.55'/%3E%3Ccircle cx='48' cy='48' r='16' fill='%23ffcf3a'/%3E%3Ccircle cx='48' cy='48' r='22' fill='%23ff9d2e' opacity='.25'/%3E%3Cellipse cx='75' cy='32' rx='12' ry='4' transform='rotate(-22 75 32)' fill='none' stroke='%23ffe09a' stroke-width='2.5'/%3E%3Ccircle cx='75' cy='32' r='6.5' fill='%23e8b968'/%3E%3Ccircle cx='21' cy='62' r='5.5' fill='%233aa0ff'/%3E%3Ccircle cx='21' cy='62' r='2.5' fill='%235fe08a'/%3E%3C/svg%3E">
+<script data-goatcounter="https://zayngames.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<style>
+:root{
+  --bg:#050714;
+  --glass:rgba(13,18,46,.82);
+  --glass-strong:rgba(14,19,50,.94);
+  --card:rgba(28,36,82,.86);
+  --line:rgba(160,185,255,.22);
+  --ink:#f4f6ff;
+  --muted:#aeb8e6;
+  --gold:#ffcf3a;
+  --cyan:#45e0ff;
+  --pink:#ff6be0;
+  --green:#5fe08a;
+  --orange:#ff9d2e;
+  --red:#ff5a7a;
+  --font:"Baloo 2","Comic Sans MS",system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font);overflow:hidden;overscroll-behavior:none;
+  touch-action:none;-webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
+[hidden]{display:none!important}
+canvas#space{
+  position:fixed;inset:0;width:100%;height:100%;display:block;
+  cursor:crosshair;touch-action:none;
+}
+canvas#space.panning{cursor:grab}
+canvas#space.panning:active{cursor:grabbing}
+
+button,a.btn{
+  font-family:inherit;color:var(--ink);cursor:pointer;border:0;
+  text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:transform .1s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+button:active,a.btn:active{transform:scale(.95)}
+button:focus-visible,a.btn:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+
+/* Top HUD bar */
+.topbar{
+  position:fixed;
+  top:calc(8px + env(safe-area-inset-top,0px));
+  left:max(8px,env(safe-area-inset-left,0px));
+  right:max(8px,env(safe-area-inset-right,0px));
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  pointer-events:none;z-index:20;flex-wrap:nowrap;
+}
+.hud-group{
+  display:flex;align-items:center;gap:6px;pointer-events:auto;flex-wrap:nowrap;min-width:0;
+}
+.pill{
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid var(--line);border-radius:999px;
+  padding:6px 12px;font-size:15px;font-weight:700;min-height:42px;
+  box-shadow:0 4px 16px rgba(0,0,0,.38);white-space:nowrap;
+}
+.pill:hover{border-color:rgba(255,207,58,.65)}
+.pill.active{background:rgba(69,224,255,.22);border-color:var(--cyan);color:#fff}
+.pill.gold{background:linear-gradient(135deg,#ffcf3a,#ff9d2e);color:#231400;border-color:rgba(255,255,255,.35)}
+.pill.icon{width:42px;padding:0;font-size:18px}
+.title-badge{
+  display:flex;align-items:center;gap:8px;
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid var(--line);border-radius:999px;
+  padding:4px 14px 4px 6px;min-height:42px;
+  box-shadow:0 4px 16px rgba(0,0,0,.38);
+}
+.title-badge .back{
+  background:rgba(255,255,255,.1);border-radius:999px;padding:5px 11px;
+  font-size:14px;font-weight:800;color:var(--gold);min-height:32px;white-space:nowrap;
+}
+.title-badge .back:hover{background:rgba(255,207,58,.2)}
+.title-badge h1{
+  margin:0;font-size:clamp(14px,2.1vw,18px);font-weight:800;letter-spacing:.2px;
+  background:linear-gradient(90deg,#ffcf3a,#7ef0ff);-webkit-background-clip:text;
+  background-clip:text;color:transparent;white-space:nowrap;
+}
+.count-chip{
+  font-size:13px;color:var(--muted);padding:0 4px;font-weight:700;white-space:nowrap;
+}
+
+/* Active mission banner */
+.mission-chip{
+  position:fixed;
+  top:calc(58px + env(safe-area-inset-top,0px));
+  left:50%;transform:translateX(-50%);
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid rgba(255,207,58,.45);border-radius:999px;
+  padding:5px 14px;font-size:14px;font-weight:700;color:#fff;
+  display:flex;align-items:center;gap:8px;z-index:18;
+  box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:min(92vw,520px);
+  cursor:pointer;
+}
+.mission-chip .m-prog{
+  background:rgba(255,207,58,.2);color:var(--gold);
+  border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;
+}
+.mission-chip .m-close{
+  background:transparent;color:var(--muted);font-size:15px;padding:2px 6px;min-height:28px;min-width:28px;
+}
+
+/* Right side camera & time controls */
+.side-controls{
+  position:fixed;
+  right:max(10px,env(safe-area-inset-right,0px));
+  top:46%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:7px;z-index:18;
+}
+.side-btn{
+  width:44px;height:44px;border-radius:14px;
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid var(--line);font-size:18px;font-weight:800;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+.side-btn:hover{border-color:var(--cyan)}
+.side-btn.active{background:rgba(69,224,255,.24);border-color:var(--cyan)}
+.speed-label{
+  font-size:11px;font-weight:800;text-align:center;color:var(--cyan);
+  background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:2px 4px;
+}
+
+/* Fun Fact Inspector Card */
+.inspector{
+  position:fixed;
+  left:max(10px,env(safe-area-inset-left,0px));
+  top:calc(60px + env(safe-area-inset-top,0px));
+  width:min(330px,calc(100vw - 74px));
+  background:var(--glass-strong);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1.5px solid rgba(69,224,255,.45);border-radius:22px;
+  padding:14px;z-index:25;
+  box-shadow:0 12px 36px rgba(0,0,0,.55);
+  animation:popIn .16s ease-out;
+}
+@keyframes popIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+.insp-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.insp-icon{
+  width:52px;height:52px;border-radius:16px;background:rgba(5,8,24,.85);
+  border:1.5px solid var(--line);flex-shrink:0;display:block;
+}
+.insp-titles{flex:1;min-width:0}
+.insp-titles h2{margin:0;font-size:20px;line-height:1.1;color:#fff}
+.insp-badge{
+  display:inline-block;margin-top:2px;font-size:11px;font-weight:800;
+  padding:2px 8px;border-radius:999px;background:rgba(69,224,255,.18);color:var(--cyan);
+}
+.insp-close{
+  width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);font-size:17px;
+}
+.insp-fact{
+  margin:0 0 8px;font-size:14.5px;line-height:1.35;color:#e6ebff;
+}
+.insp-stats{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;
+}
+.insp-stat{
+  background:rgba(255,255,255,.06);border-radius:10px;padding:5px 8px;
+}
+.insp-stat small{display:block;font-size:11px;color:var(--muted);line-height:1.1}
+.insp-stat b{font-size:13.5px;color:#fff}
+.insp-actions{display:flex;flex-wrap:wrap;gap:6px}
+.insp-actions button{
+  flex:1;min-width:74px;min-height:38px;padding:7px 8px;border-radius:12px;
+  background:rgba(255,255,255,.1);font-size:13.5px;font-weight:700;
+}
+.insp-actions button:hover{background:rgba(255,255,255,.18)}
+.insp-actions button.on{background:rgba(69,224,255,.28);color:#fff;box-shadow:inset 0 0 0 1.5px var(--cyan)}
+.insp-actions button.erupt{background:linear-gradient(135deg,#45e0ff,#a875ff);color:#061229}
+.insp-actions button.danger{background:rgba(255,90,122,.2);color:#ff9ab0}
+.insp-actions button.danger:hover{background:rgba(255,90,122,.36)}
+
+/* Toast notifications */
+.toast{
+  position:fixed;left:50%;bottom:calc(176px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);
+  background:rgba(15,22,58,.94);border:1.5px solid var(--gold);border-radius:999px;
+  padding:8px 18px;font-size:15px;font-weight:800;color:#fff;
+  box-shadow:0 8px 28px rgba(0,0,0,.55);z-index:30;pointer-events:none;
+  text-align:center;max-width:90vw;
+  opacity:0;transition:opacity .22s ease,transform .22s ease;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+/* Bottom Builder Dock */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:22;
+  padding:0 max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;
+}
+.hint-bar{
+  pointer-events:auto;
+  background:rgba(10,14,38,.78);border:1px solid var(--line);border-radius:999px;
+  padding:3px 13px;font-size:13px;color:var(--muted);font-weight:700;
+  display:flex;align-items:center;gap:8px;max-width:96vw;
+}
+.hint-bar b{color:var(--gold)}
+.dock-panel{
+  pointer-events:auto;width:min(1040px,100%);
+  background:var(--glass-strong);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1.5px solid var(--line);border-radius:24px;
+  padding:8px 10px 9px;box-shadow:0 10px 36px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;gap:7px;
+}
+.dock-tabs{
+  display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px;
+  touch-action:pan-x;-webkit-overflow-scrolling:touch;
+}
+.dock-tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex-shrink:0;padding:6px 13px;border-radius:999px;
+  background:rgba(255,255,255,.07);color:var(--muted);
+  font-size:14px;font-weight:800;min-height:38px;border:1.5px solid transparent;
+}
+.tab:hover{color:#fff;background:rgba(255,255,255,.12)}
+.tab.active{background:rgba(69,224,255,.2);color:#fff;border-color:var(--cyan)}
+.tab.tool-tab{background:rgba(255,207,58,.14);color:var(--gold)}
+.tab.tool-tab.active{background:var(--gold);color:#231400;border-color:#fff}
+
+.palette{
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 1px;
+  touch-action:pan-x;-webkit-overflow-scrolling:touch;
+}
+.palette::-webkit-scrollbar{display:none}
+.item-btn{
+  flex-shrink:0;width:78px;padding:6px 4px 5px;border-radius:16px;
+  background:rgba(255,255,255,.06);border:2px solid transparent;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.item-btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
+.item-btn.selected{
+  background:rgba(69,224,255,.2);border-color:var(--gold);
+  box-shadow:0 0 14px rgba(255,207,58,.35);
+}
+.item-btn canvas{width:42px;height:42px;display:block}
+.item-btn span{
+  font-size:12px;font-weight:800;line-height:1.08;text-align:center;
+  color:#eef2ff;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* Modals (Missions & Universes) */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(3,5,16,.72);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;z-index:40;touch-action:pan-y;
+}
+.modal{
+  width:min(580px,100%);max-height:86dvh;overflow-y:auto;
+  background:linear-gradient(180deg,#151c48,#0d1130);
+  border:2px solid rgba(110,165,255,.35);border-radius:26px;
+  padding:18px 18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.7);
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;
+}
+.modal-head h2{margin:0;font-size:24px;color:var(--gold)}
+.modal-close{
+  width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);font-size:18px;font-weight:800;
+}
+.modal-sub{margin:0 0 12px;font-size:15px;color:var(--muted)}
+.mission-list{display:flex;flex-direction:column;gap:8px}
+.m-card{
+  background:rgba(255,255,255,.06);border:1.5px solid var(--line);
+  border-radius:18px;padding:11px 14px;
+  display:flex;align-items:center;gap:12px;
+}
+.m-card.done{border-color:rgba(95,224,138,.55);background:rgba(95,224,138,.1)}
+.m-card.active{border-color:var(--gold);background:rgba(255,207,58,.11)}
+.m-ico{font-size:28px;flex-shrink:0}
+.m-body{flex:1;min-width:0}
+.m-body b{display:block;font-size:16px;color:#fff;line-height:1.15}
+.m-body span{display:block;font-size:13.5px;color:var(--muted);line-height:1.25}
+.m-card button{
+  padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800;
+  background:rgba(255,255,255,.12);flex-shrink:0;
+}
+.m-card button.go{background:var(--gold);color:#231400}
+
+.section-lbl{
+  margin:14px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;
+  color:var(--cyan);font-weight:800;
+}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.preset-card{
+  background:rgba(255,255,255,.07);border:1.5px solid var(--line);border-radius:18px;
+  padding:11px 12px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+}
+.preset-card:hover{border-color:var(--gold);background:rgba(255,207,58,.12)}
+.preset-card b{font-size:16px;color:#fff}
+.preset-card span{font-size:13px;color:var(--muted);line-height:1.25}
+
+.save-row{display:flex;gap:8px;margin-bottom:10px}
+.save-row input{
+  flex:1;min-width:0;border-radius:14px;border:1.5px solid var(--line);
+  background:rgba(5,8,24,.8);color:#fff;font-family:inherit;font-size:15px;font-weight:700;
+  padding:8px 12px;outline:none;
+}
+.save-row input:focus{border-color:var(--cyan)}
+.save-row button{
+  padding:8px 16px;border-radius:14px;background:var(--green);color:#042a12;font-size:15px;font-weight:800;
+}
+.saved-list{display:flex;flex-direction:column;gap:7px}
+.saved-item{
+  background:rgba(255,255,255,.06);border:1.5px solid var(--line);border-radius:16px;
+  padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.saved-item b{display:block;font-size:15px;color:#fff}
+.saved-item small{display:block;font-size:12px;color:var(--muted)}
+.saved-item .s-btns{display:flex;gap:6px}
+.saved-item .s-btns button{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800}
+.saved-item .s-load{background:var(--cyan);color:#041e29}
+.saved-item .s-del{background:rgba(255,90,122,.22);color:#ff9ab0}
+.empty-saves{color:var(--muted);font-size:14px;text-align:center;padding:12px 0}
+
+@media (pointer:coarse){
+  .pill{min-height:44px;padding:7px 14px}
+  .pill.icon{width:44px}
+  .side-btn{width:48px;height:48px;font-size:20px}
+  .tab{min-height:42px;padding:7px 14px;font-size:15px}
+  .item-btn{width:84px;padding:7px 4px 6px}
+  .item-btn canvas{width:44px;height:44px}
+  .item-btn span{font-size:12.5px;max-width:78px}
+  .insp-close,.modal-close{width:44px;height:44px;font-size:19px}
+  .insp-actions button{min-height:42px;font-size:14px}
+}
+@media (max-width:960px){
+  .title-badge h1{display:none}
+  .pill{padding:6px 11px;font-size:14px}
+}
+@media (max-height:600px){
+  .hint-bar{display:none}
+  .dock-panel{padding:6px 8px 7px;gap:5px;border-radius:20px}
+  .item-btn{width:72px;padding:4px 3px}
+  .item-btn canvas{width:34px;height:34px}
+  .side-btn{width:40px;height:40px;font-size:16px}
+}
+@media (max-width:680px){
+  .pill{padding:5px 9px;font-size:13px;min-height:38px}
+  .pill.icon{width:38px}
+  .count-chip{display:none}
+  .item-btn{width:70px;padding:5px 3px 4px}
+  .item-btn canvas{width:36px;height:36px}
+  .side-btn{width:40px;height:40px;font-size:16px}
+  .inspector{top:auto;bottom:calc(154px + env(safe-area-inset-bottom,0px));left:8px;right:58px;width:auto}
+  .toast{bottom:calc(162px + env(safe-area-inset-bottom,0px));font-size:13.5px}
+}
+</style>
+</head>
+<body>
+<canvas id="space" aria-label="Zayn's Solar System Builder space canvas"></canvas>
+
+<!-- Top HUD -->
+<header class="topbar">
+  <div class="hud-group">
+    <div class="title-badge">
+      <a class="back" href="../" aria-label="Back to Zayn's Arcade">← Arcade</a>
+      <h1>Zayn's Solar System Builder</h1>
+      <span class="count-chip" id="bodyCount">1 body</span>
+    </div>
+  </div>
+  <div class="hud-group">
+    <button class="pill gold" id="btnMissions" title="Space Missions">🏆 <span id="missionScore">0/8</span></button>
+    <button class="pill" id="btnUniverses" title="Presets and Saved Universes">🌌 Universes</button>
+    <button class="pill active" id="btnTrails" title="Toggle Orbit Trails">〰️ Trails</button>
+    <button class="pill active" id="btnLabels" title="Toggle Name Labels">🏷️ Names</button>
+    <button class="pill icon" id="btnSound" title="Sound On/Off" aria-pressed="false">🔊</button>
+  </div>
+</header>
+
+<!-- Active Mission Tracker Chip -->
+<div class="mission-chip" id="missionChip" hidden>
+  <span id="missionChipText">🏆 Mission</span>
+  <span class="m-prog" id="missionChipProg">0/1</span>
+  <button class="m-close" id="missionChipClose" title="Hide mission banner" aria-label="Hide mission banner">✕</button>
+</div>
+
+<!-- Right Side Time & Camera Controls -->
+<aside class="side-controls" aria-label="Time and camera controls">
+  <button class="side-btn" id="btnPlayPause" title="Pause or Play (Space)">⏸️</button>
+  <button class="side-btn" id="btnSpeed" title="Change Simulation Speed">⏩</button>
+  <div class="speed-label" id="speedLabel">1x</div>
+  <button class="side-btn" id="btnZoomIn" title="Zoom In (+)">➕</button>
+  <button class="side-btn" id="btnZoomOut" title="Zoom Out (-)">➖</button>
+  <button class="side-btn" id="btnCenter" title="Center Camera on Sun">🎯</button>
+</aside>
+
+<!-- Fun Fact Inspector Card -->
+<section class="inspector" id="inspector" hidden aria-live="polite">
+  <div class="insp-head">
+    <canvas class="insp-icon" id="inspCanvas" width="96" height="96"></canvas>
+    <div class="insp-titles">
+      <h2 id="inspName">The Sun</h2>
+      <span class="insp-badge" id="inspCat">Star</span>
+    </div>
+    <button class="insp-close" id="inspClose" aria-label="Close info card">✕</button>
+  </div>
+  <p class="insp-fact" id="inspFact"></p>
+  <div class="insp-stats">
+    <div class="insp-stat"><small id="inspStat1Lbl">Type</small><b id="inspStat1Val">—</b></div>
+    <div class="insp-stat"><small id="inspStat2Lbl">Orbit</small><b id="inspStat2Val">—</b></div>
+  </div>
+  <div class="insp-actions">
+    <button id="inspFollow">🎥 Follow</button>
+    <button id="inspBoost">⚡ Boost</button>
+    <button id="inspReverse">🔄 Flip</button>
+    <button id="inspErupt" class="erupt" hidden>💥 Erupt!</button>
+    <button id="inspDelete" class="danger">🗑️ Delete</button>
+  </div>
+</section>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Bottom Builder Dock -->
+<footer class="dock">
+  <div class="hint-bar" id="hintBar">
+    <span id="hintText">☀️ Starting with <b>The Sun</b>! Pick an object below, then <b>tap space</b> for auto-orbit or <b>drag to fling</b>!</span>
+  </div>
+  <div class="dock-panel">
+    <div class="dock-tabs" id="dockTabs" role="tablist"></div>
+    <div class="palette" id="palette"></div>
+  </div>
+</footer>
+
+<!-- Missions Modal -->
+<div class="modal-bg" id="missionsModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="missionsTitle">
+    <div class="modal-head">
+      <h2 id="missionsTitle">🏆 Space Missions</h2>
+      <button class="modal-close" data-close="missionsModal" aria-label="Close">✕</button>
+    </div>
+    <p class="modal-sub">Complete optional challenges while building your universe — or just play free in sandbox mode!</p>
+    <div class="mission-list" id="missionList"></div>
+  </div>
+</div>
+
+<!-- Universes (Presets + Saves) Modal -->
+<div class="modal-bg" id="universesModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="universesTitle">
+    <div class="modal-head">
+      <h2 id="universesTitle">🌌 Universes &amp; Presets</h2>
+      <button class="modal-close" data-close="universesModal" aria-label="Close">✕</button>
+    </div>
+
+    <div class="section-lbl">Ready-Made Universes</div>
+    <div class="preset-grid">
+      <button class="preset-card" id="presetSun">
+        <b>☀️ Just the Sun</b>
+        <span>Start fresh with only our Sun and build your own universe from scratch!</span>
+      </button>
+      <button class="preset-card" id="presetSolar">
+        <b>🪐 Our Solar System</b>
+        <span>Sun, all 8 planets, Earth's Moon &amp; ISS, Asteroid Belt, Pluto &amp; Halley's Comet!</span>
+      </button>
+      <button class="preset-card" id="presetTrappist">
+        <b>🔭 Exoplanet Discovery</b>
+        <span>Red Dwarf star with TRAPPIST-1e, Kepler-22b, 55 Cancri e, J1407b &amp; James Webb!</span>
+      </button>
+      <button class="preset-card" id="presetWormhole">
+        <b>🌀 Wormhole Playground</b>
+        <span>A Sun, orbiting planets, and a Black Hole ↔ White Hole portal with comets!</span>
+      </button>
+    </div>
+
+    <div class="section-lbl">Save Your Current Universe</div>
+    <div class="save-row">
+      <input type="text" id="saveNameInput" maxlength="32" placeholder="Name your universe (e.g. Zayn's Galaxy)">
+      <button id="btnSaveUniverse">💾 Save</button>
+    </div>
+    <div class="saved-list" id="savedList"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CELESTIAL CATALOG
+     All Solar System planets, discovered exoplanets, dwarf &
+     rocky worlds, human-made satellites, asteroids, comets,
+     stars, black holes & white holes!
+  ========================================================= */
+  const CATEGORIES = [
+    { id: 'solar',      label: '🪐 Solar System' },
+    { id: 'exo',        label: '🔭 Exoplanets' },
+    { id: 'dwarf',      label: '🌑 Dwarf & Moons' },
+    { id: 'sat',        label: '🛰️ Satellites' },
+    { id: 'small',      label: '☄️ Rocks & Comets' },
+    { id: 'stars',      label: '☀️ Stars' },
+    { id: 'holes',      label: '🕳️ Holes' }
+  ];
+
+  const CATALOG = {
+    /* --- STARS --- */
+    sun: {
+      id: 'sun', name: 'The Sun', cat: 'stars', catLabel: 'Yellow Dwarf Star',
+      kind: 'star', r: 34, mass: 12000, color: '#ffcf3a', color2: '#ff7b1c', glow: '#ffae2b',
+      stat1Lbl: 'Temp', stat1: '5,500 °C',
+      fact: 'Our home star! About 1.3 million Earths could fit inside the Sun, and its gravity holds our entire Solar System in orbit.'
+    },
+    blue_giant: {
+      id: 'blue_giant', name: 'Rigel', cat: 'stars', catLabel: 'Blue Supergiant',
+      kind: 'star', r: 44, mass: 22000, color: '#9be7ff', color2: '#3f8cff', glow: '#4db8ff',
+      stat1Lbl: 'Brightness', stat1: '120,000× Sun',
+      fact: 'A gigantic blue supergiant in Orion! It burns super hot and pulls planets into much faster orbits with its huge gravity.'
+    },
+    red_dwarf: {
+      id: 'red_dwarf', name: 'Proxima', cat: 'stars', catLabel: 'Red Dwarf Star',
+      kind: 'star', r: 23, mass: 5800, color: '#ff7a52', color2: '#c92a2a', glow: '#ff5238',
+      stat1Lbl: 'Distance', stat1: '4.2 light-yrs',
+      fact: 'Proxima Centauri is the closest star to our Sun! Red dwarfs are smaller and cooler, and they can shine for trillions of years.'
+    },
+    pulsar: {
+      id: 'pulsar', name: 'Pulsar', cat: 'stars', catLabel: 'Neutron Star',
+      kind: 'star', r: 16, mass: 16500, color: '#e6ffff', color2: '#3be8ff', glow: '#3be8ff', pulsar: true,
+      stat1Lbl: 'Spin', stat1: '700× / sec',
+      fact: 'A super-dense neutron star left behind after a supernova! It spins wildly fast and sweeps cosmic lighthouse beams across space.'
+    },
+
+    /* --- SOLAR SYSTEM PLANETS --- */
+    mercury: {
+      id: 'mercury', name: 'Mercury', cat: 'solar', catLabel: 'Rocky Planet',
+      kind: 'planet', r: 8, mass: 18, color: '#b4afa8', color2: '#7a756f', style: 'crater',
+      stat1Lbl: 'Order', stat1: '1st from Sun',
+      fact: 'The smallest and fastest planet in our Solar System! A year on Mercury lasts only 88 Earth days.'
+    },
+    venus: {
+      id: 'venus', name: 'Venus', cat: 'solar', catLabel: 'Rocky Planet',
+      kind: 'planet', r: 11.5, mass: 36, color: '#f3c97b', color2: '#cf8c3c', style: 'swirl', atmo: '#ffdb99',
+      stat1Lbl: 'Temp', stat1: '465 °C (Hottest!)',
+      fact: 'Wrapped in thick golden clouds, Venus is the hottest planet in our Solar System — and it spins backward compared to Earth!'
+    },
+    earth: {
+      id: 'earth', name: 'Earth', cat: 'solar', catLabel: 'Rocky Planet',
+      kind: 'planet', r: 12.5, mass: 46, color: '#2b82f6', color2: '#46c76d', style: 'earth', atmo: '#63d2ff',
+      stat1Lbl: 'Moons', stat1: '1 (The Moon)',
+      fact: 'Our blue marble home! It is the only known world with liquid oceans on the surface, breathable air, and millions of living creatures.'
+    },
+    mars: {
+      id: 'mars', name: 'Mars', cat: 'solar', catLabel: 'Rocky Planet',
+      kind: 'planet', r: 10, mass: 26, color: '#e0623b', color2: '#9d321c', style: 'mars', atmo: '#ff9a76',
+      stat1Lbl: 'Tallest Peak', stat1: 'Olympus Mons',
+      fact: 'The Red Planet! Its rusty dust gives it an orange-red glow, and it has the biggest volcano in the Solar System — 3× taller than Everest.'
+    },
+    jupiter: {
+      id: 'jupiter', name: 'Jupiter', cat: 'solar', catLabel: 'Gas Giant',
+      kind: 'planet', r: 23, mass: 340, color: '#e6be8a', color2: '#b8683c', style: 'jupiter',
+      stat1Lbl: 'Moons', stat1: '95+ moons',
+      fact: 'The king of planets! Jupiter is so huge that all the other planets could fit inside it, and its Great Red Spot is a storm bigger than Earth.'
+    },
+    saturn: {
+      id: 'saturn', name: 'Saturn', cat: 'solar', catLabel: 'Gas Giant',
+      kind: 'planet', r: 20, mass: 240, color: '#f1d693', color2: '#c7a461', style: 'banded',
+      ring: { inner: 1.35, outer: 2.35, tilt: -0.32, color1: 'rgba(246,225,172,.82)', color2: 'rgba(196,162,108,.55)' },
+      stat1Lbl: 'Rings', stat1: 'Ice & Rock',
+      fact: 'Famous for its dazzling rings made of billions of chunks of ice and rock! Saturn is so light for its size it could float in a giant bathtub.'
+    },
+    uranus: {
+      id: 'uranus', name: 'Uranus', cat: 'solar', catLabel: 'Ice Giant',
+      kind: 'planet', r: 15.5, mass: 120, color: '#7de3f0', color2: '#46b7c9', style: 'smooth', atmo: '#b3f7ff',
+      ring: { inner: 1.35, outer: 1.62, tilt: 1.25, color1: 'rgba(180,245,255,.55)', color2: 'rgba(130,210,230,.3)' },
+      stat1Lbl: 'Tilt', stat1: 'Rolls sideways!',
+      fact: 'An icy blue-green giant that tilts completely on its side, rolling around the Sun like a marble with faint upright rings!'
+    },
+    neptune: {
+      id: 'neptune', name: 'Neptune', cat: 'solar', catLabel: 'Ice Giant',
+      kind: 'planet', r: 15.5, mass: 130, color: '#3b66f5', color2: '#1b35a8', style: 'neptune', atmo: '#6ca0ff',
+      stat1Lbl: 'Winds', stat1: '2,100 km/h!',
+      fact: 'The farthest major planet from the Sun! Neptune has the fastest supersonic winds in the Solar System and was found using math before telescopes saw it.'
+    },
+
+    /* --- DISCOVERED EXOPLANETS --- */
+    kepler22b: {
+      id: 'kepler22b', name: 'Kepler-22b', cat: 'exo', catLabel: 'Discovered Exoplanet',
+      kind: 'planet', r: 15, mass: 78, color: '#24c4d4', color2: '#117a9c', style: 'ocean', atmo: '#7ff4ff',
+      stat1Lbl: 'Discovered', stat1: '2011 (NASA)',
+      fact: 'A mysterious "Super-Earth" about 2.4× wider than Earth! Scientists think it might be covered in a giant global ocean in its star\'s habitable zone.'
+    },
+    trappist1e: {
+      id: 'trappist1e', name: 'TRAPPIST-1e', cat: 'exo', catLabel: 'Discovered Exoplanet',
+      kind: 'planet', r: 12, mass: 42, color: '#45a887', color2: '#255c78', style: 'earth', atmo: '#80ffd4',
+      stat1Lbl: 'Discovered', stat1: '2017',
+      fact: 'One of 7 Earth-sized rocky planets crowded tightly around a tiny red dwarf star 40 light-years away — a top candidate for liquid water!'
+    },
+    proxima_b: {
+      id: 'proxima_b', name: 'Proxima b', cat: 'exo', catLabel: 'Discovered Exoplanet',
+      kind: 'planet', r: 12, mass: 44, color: '#d47459', color2: '#7a3b47', style: 'mars', atmo: '#ffb199',
+      stat1Lbl: 'Discovered', stat1: '2016 (Closest!)',
+      fact: 'The closest known exoplanet to Earth! It orbits Proxima Centauri in just 11 days and receives a cozy amount of starlight.'
+    },
+    cancri55e: {
+      id: 'cancri55e', name: '55 Cancri e', cat: 'exo', catLabel: 'Diamond Exoplanet',
+      kind: 'planet', r: 14, mass: 74, color: '#474259', color2: '#ff6622', style: 'diamond', atmo: '#ffaa55',
+      stat1Lbl: 'Discovered', stat1: '2004',
+      fact: 'Nicknamed the "Diamond Planet"! This scorching super-Earth is rich in carbon, with lava oceans on its surface and sparkling diamonds deep inside.'
+    },
+    hd189733b: {
+      id: 'hd189733b', name: 'HD 189733b', cat: 'exo', catLabel: 'Hot Jupiter Exoplanet',
+      kind: 'planet', r: 21, mass: 260, color: '#2d7dff', color2: '#0f399e', style: 'swirl', atmo: '#70b7ff',
+      stat1Lbl: 'Weather', stat1: 'Rains glass!',
+      fact: 'A blazing deep-blue gas giant where winds blow at 8,700 km/h — so fierce it literally rains melted glass sideways!'
+    },
+    kepler186f: {
+      id: 'kepler186f', name: 'Kepler-186f', cat: 'exo', catLabel: 'Discovered Exoplanet',
+      kind: 'planet', r: 12.5, mass: 48, color: '#c95c4b', color2: '#6b2a3b', style: 'earth', atmo: '#ff9685',
+      stat1Lbl: 'Discovered', stat1: '2014',
+      fact: 'The first Earth-sized planet ever found in another star\'s habitable zone! Because its star is redder, any plants there might be orange or red.'
+    },
+    j1407b: {
+      id: 'j1407b', name: 'J1407b', cat: 'exo', catLabel: 'Super-Saturn Exoplanet',
+      kind: 'planet', r: 18, mass: 290, color: '#d49a6a', color2: '#804522', style: 'banded',
+      ring: { inner: 1.4, outer: 3.1, tilt: -0.26, color1: 'rgba(255,205,140,.85)', color2: 'rgba(180,108,65,.55)' },
+      stat1Lbl: 'Rings', stat1: '200× Saturn!',
+      fact: 'Known as "Super-Saturn"! Its colossal ring system is 200 times wider than Saturn\'s — if it replaced Saturn, its rings would fill half our night sky!'
+    },
+
+    /* --- DWARF & ROCKY PLANETS / MOONS --- */
+    pluto: {
+      id: 'pluto', name: 'Pluto', cat: 'dwarf', catLabel: 'Dwarf Planet',
+      kind: 'dwarf', r: 8.5, mass: 12, color: '#d9c3ad', color2: '#8c6b54', style: 'pluto',
+      stat1Lbl: 'Feature', stat1: 'Giant Ice Heart',
+      fact: 'An icy dwarf planet way out in the Kuiper Belt! NASA\'s New Horizons probe discovered a huge bright heart-shaped glacier on Pluto.'
+    },
+    ceres: {
+      id: 'ceres', name: 'Ceres', cat: 'dwarf', catLabel: 'Dwarf Planet',
+      kind: 'dwarf', r: 7.5, mass: 9, color: '#9c9ea6', color2: '#636670', style: 'crater',
+      stat1Lbl: 'Home', stat1: 'Asteroid Belt',
+      fact: 'The largest object in the Asteroid Belt between Mars and Jupiter! Ceres has shiny bright salt spots inside its craters.'
+    },
+    eris: {
+      id: 'eris', name: 'Eris', cat: 'dwarf', catLabel: 'Dwarf Planet',
+      kind: 'dwarf', r: 8.5, mass: 13, color: '#e4eef5', color2: '#9cb0c2', style: 'smooth',
+      stat1Lbl: 'Year', stat1: '558 Earth yrs',
+      fact: 'A frosty, super-bright dwarf planet even farther out than Pluto! Discovering Eris in 2005 led scientists to invent the "dwarf planet" club.'
+    },
+    haumea: {
+      id: 'haumea', name: 'Haumea', cat: 'dwarf', catLabel: 'Dwarf Planet',
+      kind: 'dwarf', r: 8.5, mass: 10, color: '#e2dcd5', color2: '#9e978f', style: 'haumea',
+      ring: { inner: 1.45, outer: 1.72, tilt: -0.2, color1: 'rgba(230,235,255,.55)', color2: 'rgba(180,190,220,.3)' },
+      stat1Lbl: 'Day', stat1: 'Only 4 hours!',
+      fact: 'Haumea spins so fast (once every 4 hours!) that it stretched into an egg shape — and it even has its very own thin ring!'
+    },
+    makemake: {
+      id: 'makemake', name: 'Makemake', cat: 'dwarf', catLabel: 'Dwarf Planet',
+      kind: 'dwarf', r: 8, mass: 10, color: '#cc7b5c', color2: '#85422e', style: 'crater',
+      stat1Lbl: 'Temp', stat1: '-243 °C',
+      fact: 'A reddish-brown icy dwarf planet beyond Neptune, named after the creator god of Rapa Nui (Easter Island).'
+    },
+    moon: {
+      id: 'moon', name: 'The Moon', cat: 'dwarf', catLabel: 'Rocky Moon',
+      kind: 'moon', r: 6.5, mass: 6, color: '#cfd3dc', color2: '#868b96', style: 'crater',
+      stat1Lbl: 'Tip', stat1: 'Tap near a planet!',
+      fact: 'Earth\'s rocky companion! Tap near Earth (or any planet!) to put the Moon in orbit around it. Twelve astronauts have walked on its dusty craters!'
+    },
+    europa: {
+      id: 'europa', name: 'Europa', cat: 'dwarf', catLabel: 'Icy Ocean Moon',
+      kind: 'moon', r: 6.5, mass: 6, color: '#e5e0d5', color2: '#b07b5d', style: 'europa',
+      stat1Lbl: 'Secret', stat1: 'Hidden Ocean',
+      fact: 'One of Jupiter\'s moons! Beneath its crisscrossed icy crust hides a giant salty ocean with twice as much water as all of Earth\'s oceans.'
+    },
+    titan: {
+      id: 'titan', name: 'Titan', cat: 'dwarf', catLabel: 'Hazy Moon',
+      kind: 'moon', r: 7.5, mass: 8, color: '#f0a943', color2: '#b36b19', style: 'smooth', atmo: '#ffc46b',
+      stat1Lbl: 'Lakes', stat1: 'Liquid Methane',
+      fact: 'Saturn\'s biggest moon — bigger than Mercury! Titan has thick orange clouds, rain, rivers, and lakes made of chilly liquid methane.'
+    },
+
+    /* --- HUMAN-MADE SATELLITES --- */
+    iss: {
+      id: 'iss', name: 'ISS', cat: 'sat', catLabel: 'Human Space Station',
+      kind: 'satellite', r: 9, mass: 0.4, color: '#f5f7ff', color2: '#e8a838', satType: 'iss',
+      stat1Lbl: 'Launched', stat1: '1998 (Orbits Earth)',
+      fact: 'The International Space Station! Astronauts live and do science aboard it while zooming around Earth at 28,000 km/h — seeing 16 sunrises every day!'
+    },
+    hubble: {
+      id: 'hubble', name: 'Hubble', cat: 'sat', catLabel: 'Human Space Telescope',
+      kind: 'satellite', r: 8, mass: 0.3, color: '#dce4f0', color2: '#3f8cff', satType: 'hubble',
+      stat1Lbl: 'Launched', stat1: '1990 (NASA/ESA)',
+      fact: 'Orbiting high above Earth\'s clouds, the Hubble Space Telescope has snapped over 1.5 million breathtaking pictures of galaxies, nebulae, and planets!'
+    },
+    jwst: {
+      id: 'jwst', name: 'James Webb', shortName: 'Webb', cat: 'sat', catLabel: 'Human Space Telescope',
+      kind: 'satellite', r: 9.5, mass: 0.35, color: '#ffcf3a', color2: '#d5a8ff', satType: 'jwst',
+      stat1Lbl: 'Launched', stat1: '2021 (18 Gold Mirrors)',
+      fact: 'The most powerful space telescope ever built! Its 18 golden hexagonal mirrors peek back over 13 billion years to see the very first galaxies.'
+    },
+    voyager: {
+      id: 'voyager', name: 'Voyager 1', cat: 'sat', catLabel: 'Human Space Probe',
+      kind: 'satellite', r: 8.5, mass: 0.3, color: '#f4f6ff', color2: '#ffcf3a', satType: 'voyager',
+      stat1Lbl: 'Launched', stat1: '1977 (Interstellar!)',
+      fact: 'The farthest human-made object in history! Voyager 1 visited Jupiter and Saturn, carries a Golden Record of Earth\'s music, and now flies between the stars.'
+    },
+    sputnik: {
+      id: 'sputnik', name: 'Sputnik 1', cat: 'sat', catLabel: 'First Human Satellite',
+      kind: 'satellite', r: 7.5, mass: 0.25, color: '#d7e2f2', color2: '#45e0ff', satType: 'sputnik',
+      stat1Lbl: 'Launched', stat1: '1957 (First Ever!)',
+      fact: 'The very first artificial satellite humans ever launched into space! The beach-ball-sized silver sphere broadcast cheerful "beep-beep-beep" radio signals.'
+    },
+    gps: {
+      id: 'gps', name: 'GPS Sat', cat: 'sat', catLabel: 'Navigation Satellite',
+      kind: 'satellite', r: 8, mass: 0.25, color: '#ffcf3a', color2: '#45e0ff', satType: 'gps',
+      stat1Lbl: 'Job', stat1: 'Maps & Directions',
+      fact: 'A fleet of GPS satellites orbits Earth with super-accurate atomic clocks so phones, airplanes, and ships know exactly where they are!'
+    },
+    parker: {
+      id: 'parker', name: 'Parker Probe', shortName: 'Parker', cat: 'sat', catLabel: 'Solar Space Probe',
+      kind: 'satellite', r: 8, mass: 0.3, color: '#ff9d2e', color2: '#e6ecf5', satType: 'parker',
+      stat1Lbl: 'Top Speed', stat1: '690,000 km/h!',
+      fact: 'The fastest object humans have ever built! Protected by a thick carbon heat shield, NASA\'s Parker Solar Probe dives right through the Sun\'s glowing corona.'
+    },
+
+    /* --- ASTEROIDS & COMETS --- */
+    asteroid: {
+      id: 'asteroid', name: 'Asteroid', cat: 'small', catLabel: 'Space Rock',
+      kind: 'asteroid', r: 5.5, mass: 0.6, color: '#9c9288', color2: '#615a53',
+      stat1Lbl: 'Made of', stat1: 'Rock & Metal',
+      fact: 'Leftover rocky building blocks from 4.6 billion years ago when the Solar System was born! Try flinging a few or tapping Asteroid Belt.'
+    },
+    belt: {
+      id: 'belt', name: 'Asteroid Belt', shortName: 'Belt (18)', cat: 'small', catLabel: 'Ring of 18 Asteroids',
+      kind: 'belt', r: 10, mass: 0.6, color: '#b5a99c', color2: '#786e64',
+      stat1Lbl: 'Spawns', stat1: '18 Orbiting Rocks',
+      fact: 'Tap anywhere in space to create a whole ring of 18 tumbling asteroids orbiting your star at that distance!'
+    },
+    comet: {
+      id: 'comet', name: "Halley's Comet", shortName: 'Halley', cat: 'small', catLabel: 'Icy Comet',
+      kind: 'comet', r: 6, mass: 0.5, color: '#b5f8ff', color2: '#45c4ff', tailColor: '#66ecff',
+      stat1Lbl: 'Returns', stat1: 'Every 76 years',
+      fact: 'A cosmic snowball of ice and dust! Watch its glowing tail — solar wind always pushes a comet\'s tail pointing AWAY from the nearest star!'
+    },
+    fire_comet: {
+      id: 'fire_comet', name: 'Fire Comet', cat: 'small', catLabel: 'Sungrazer Comet',
+      kind: 'comet', r: 6.5, mass: 0.5, color: '#ffe58a', color2: '#ff6f26', tailColor: '#ff9d2e',
+      stat1Lbl: 'Tip', stat1: 'Drag to sling!',
+      fact: 'A blazing sungrazer comet that leaves a fiery streak across space! Drag on the canvas to sling it into a wild swooping orbit around your star.'
+    },
+
+    /* --- BLACK HOLES & WHITE HOLES --- */
+    black_hole: {
+      id: 'black_hole', name: 'Black Hole', cat: 'holes', catLabel: 'Gravity Singularity',
+      kind: 'black_hole', r: 22, mass: 26000, color: '#05020a', color2: '#ff7b29', glow: '#b85cff',
+      stat1Lbl: 'Power', stat1: 'Pulls Everything In!',
+      fact: 'Gravity so strong that not even light can escape! Place a White Hole anywhere else in space to turn this Black Hole into a working Wormhole portal!'
+    },
+    white_hole: {
+      id: 'white_hole', name: 'White Hole', cat: 'holes', catLabel: 'Anti-Gravity Portal',
+      kind: 'white_hole', r: 21, mass: -7500, color: '#ffffff', color2: '#45e0ff', glow: '#75f0ff',
+      stat1Lbl: 'Power', stat1: 'Pushes & Blasts Out!',
+      fact: 'The theoretical opposite of a Black Hole! Nothing can fall in — it pushes objects away, shoots out new comets & rocks, and blasts out anything a Black Hole swallows!'
+    }
+  };
+
+  /* =========================================================
+     2. OPTIONAL MISSIONS
+  ========================================================= */
+  const MISSIONS = [
+    {
+      id: 'home_solar', icon: '🪐', title: 'Solar System Starter',
+      desc: 'Have the Sun plus at least 4 Solar System planets orbiting!',
+      check: (st) => {
+        const hasSun = st.bodies.some(b => b.typeId === 'sun');
+        const solar = new Set(st.bodies.filter(b => CATALOG[b.typeId].cat === 'solar').map(b => b.typeId));
+        return { cur: Math.min(4, solar.size) + (hasSun ? 1 : 0), max: 5, done: hasSun && solar.size >= 4 };
+      }
+    },
+    {
+      id: 'earth_sats', icon: '🛰️', title: "Earth's Space Crew",
+      desc: 'Put Earth in space and launch 2 human-made satellites!',
+      check: (st) => {
+        const hasEarth = st.bodies.some(b => b.typeId === 'earth');
+        const sats = st.bodies.filter(b => CATALOG[b.typeId].kind === 'satellite').length;
+        return { cur: (hasEarth ? 1 : 0) + Math.min(2, sats), max: 3, done: hasEarth && sats >= 2 };
+      }
+    },
+    {
+      id: 'exo_hunter', icon: '🔭', title: 'Exoplanet Hunter',
+      desc: 'Add 3 different discovered exoplanets to your universe!',
+      check: (st) => {
+        const exos = new Set(st.bodies.filter(b => CATALOG[b.typeId].cat === 'exo').map(b => b.typeId));
+        return { cur: Math.min(3, exos.size), max: 3, done: exos.size >= 3 };
+      }
+    },
+    {
+      id: 'rock_ring', icon: '☄️', title: 'Asteroids & Comets',
+      desc: 'Have at least 5 asteroids and 1 comet zooming around!',
+      check: (st) => {
+        const ast = st.bodies.filter(b => CATALOG[b.typeId].kind === 'asteroid').length;
+        const com = st.bodies.filter(b => CATALOG[b.typeId].kind === 'comet').length;
+        return { cur: Math.min(5, ast) + Math.min(1, com), max: 6, done: ast >= 5 && com >= 1 };
+      }
+    },
+    {
+      id: 'dwarf_club', icon: '❄️', title: 'Dwarf Planet Club',
+      desc: 'Invite 3 different dwarf planets or moons (Pluto, Ceres, Europa...)',
+      check: (st) => {
+        const dw = new Set(st.bodies.filter(b => CATALOG[b.typeId].cat === 'dwarf').map(b => b.typeId));
+        return { cur: Math.min(3, dw.size), max: 3, done: dw.size >= 3 };
+      }
+    },
+    {
+      id: 'wormhole', icon: '🌀', title: 'Wormhole Express!',
+      desc: 'Place a Black Hole & White Hole, then send any object through the wormhole!',
+      check: (st) => {
+        const bh = st.bodies.some(b => b.kind === 'black_hole');
+        const wh = st.bodies.some(b => b.kind === 'white_hole');
+        const sent = st.stats.wormholeTransits > 0;
+        return { cur: (bh ? 1 : 0) + (wh ? 1 : 0) + (sent ? 1 : 0), max: 3, done: bh && wh && sent };
+      }
+    },
+    {
+      id: 'binary_star', icon: '⭐', title: 'Double Star System',
+      desc: 'Have 2 stars shining together in your universe!',
+      check: (st) => {
+        const stars = st.bodies.filter(b => b.kind === 'star').length;
+        return { cur: Math.min(2, stars), max: 2, done: stars >= 2 };
+      }
+    },
+    {
+      id: 'grand_uni', icon: '🌌', title: 'Master of the Cosmos',
+      desc: 'Build a bustling universe with 15+ objects including planets, exoplanets & satellites!',
+      check: (st) => {
+        const n = st.bodies.length;
+        const hasP = st.bodies.some(b => CATALOG[b.typeId].cat === 'solar');
+        const hasE = st.bodies.some(b => CATALOG[b.typeId].cat === 'exo');
+        const hasS = st.bodies.some(b => CATALOG[b.typeId].kind === 'satellite');
+        const done = n >= 15 && hasP && hasE && hasS;
+        return { cur: Math.min(15, n), max: 15, done };
+      }
+    }
+  ];
+
+  /* =========================================================
+     3. AUDIO ENGINE (Offline procedural Web Audio)
+  ========================================================= */
+  let audioCtx = null;
+  let muted = false;
+  function initAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function playTone(f1, f2, dur, type = 'sine', vol = 0.08, delay = 0) {
+    if (muted || !audioCtx) return;
+    try {
+      const t = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(30, f1), t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function sfxPlace(def, isSling) {
+    initAudio();
+    if (def.kind === 'black_hole') {
+      playTone(130, 48, 0.42, 'sawtooth', 0.07);
+      playTone(220, 90, 0.35, 'sine', 0.08);
+    } else if (def.kind === 'white_hole') {
+      playTone(260, 780, 0.36, 'triangle', 0.08);
+      playTone(520, 1040, 0.25, 'sine', 0.06, 0.06);
+    } else if (def.kind === 'star') {
+      playTone(180, 320, 0.32, 'triangle', 0.09);
+      playTone(360, 540, 0.28, 'sine', 0.06, 0.04);
+    } else if (def.kind === 'satellite') {
+      playTone(880, 1320, 0.12, 'sine', 0.06);
+      playTone(1320, 1760, 0.14, 'sine', 0.05, 0.07);
+    } else if (isSling) {
+      playTone(280, 620, 0.18, 'triangle', 0.07);
+    } else {
+      const base = Math.max(200, 620 - def.r * 14);
+      playTone(base, base * 1.35, 0.16, 'sine', 0.07);
+    }
+  }
+  function sfxWormhole() {
+    initAudio();
+    playTone(140, 55, 0.3, 'sawtooth', 0.07);
+    playTone(320, 980, 0.32, 'sine', 0.08, 0.12);
+    playTone(640, 1400, 0.25, 'triangle', 0.05, 0.18);
+  }
+  function sfxBoom() {
+    initAudio();
+    playTone(150, 42, 0.26, 'sawtooth', 0.07);
+  }
+  function sfxFanfare() {
+    initAudio();
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+      playTone(n, n * 1.01, 0.28, 'triangle', 0.08, i * 0.08);
+    });
+  }
+
+  /* =========================================================
+     4. SIMULATION STATE & PHYSICS CONSTANTS
+  ========================================================= */
+  const G = 42;                 // Gravitational constant tuned for visual solar systems
+  const MAX_BODIES = 140;
+  const MAX_PARTICLES = 320;
+  const SPEEDS = [0.25, 1, 2.2, 4.5];
+  const SPEED_LABELS = ['0.25x', '1x', '2.2x', '4.5x'];
+  const STORAGE_SAVES = 'zayn_solar_saves_v1';
+  const STORAGE_MISSIONS = 'zayn_solar_missions_v1';
+
+  const state = {
+    bodies: [],
+    particles: [],
+    wormholeBeams: [],          // {x1,y1,x2,y2,life,maxLife}
+    transitQueue: [],           // objects currently traveling inside a wormhole
+    nextId: 1,
+    paused: false,
+    speedIdx: 1,
+    showTrails: true,
+    showLabels: true,
+    cam: { x: 0, y: 0, zoom: 0.92, targetZoom: 0.92 },
+    followId: null,
+    selectedId: null,           // inspected body id
+    activeTab: 'solar',
+    tool: 'place',              // 'place' | 'pan'
+    selectedItem: 'earth',
+    time: 0,
+    stats: { wormholeTransits: 0 },
+    completedMissions: new Set(),
+    activeMissionId: 'home_solar',
+    missionBannerHidden: false,
+    wormholeTipShown: false
+  };
+
+  // Load completed missions
+  try {
+    const savedM = JSON.parse(localStorage.getItem(STORAGE_MISSIONS) || '[]');
+    if (Array.isArray(savedM)) savedM.forEach(id => state.completedMissions.add(id));
+  } catch (e) {}
+
+  /* =========================================================
+     5. CANVAS & BACKGROUND STARFIELD
+  ========================================================= */
+  const canvas = document.getElementById('space');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth, H = window.innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+  resize();
+
+  // Deep-space twinkling stars & soft nebula clouds
+  const bgStars = Array.from({ length: 240 }, () => ({
+    x: Math.random() * 2600 - 1300,
+    y: Math.random() * 2600 - 1300,
+    r: Math.random() * 1.6 + 0.4,
+    tw: Math.random() * Math.PI * 2,
+    sp: 0.5 + Math.random() * 2.0,
+    hue: Math.random() < 0.25 ? '#9bd8ff' : Math.random() < 0.18 ? '#ffe2a8' : Math.random() < 0.1 ? '#ffb5f0' : '#ffffff'
+  }));
+  const nebulae = [
+    { x: -380, y: -240, r: 460, c: 'rgba(65,40,165,.13)' },
+    { x: 420,  y: 260,  r: 520, c: 'rgba(20,110,175,.11)' },
+    { x: 180,  y: -360, r: 380, c: 'rgba(155,38,125,.09)' },
+    { x: -320, y: 340,  r: 420, c: 'rgba(30,130,120,.08)' }
+  ];
+
+  function worldToScreen(wx, wy) {
+    return {
+      x: (wx - state.cam.x) * state.cam.zoom + W * 0.5,
+      y: (wy - state.cam.y) * state.cam.zoom + H * 0.5
+    };
+  }
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - W * 0.5) / state.cam.zoom + state.cam.x,
+      y: (sy - H * 0.5) / state.cam.zoom + state.cam.y
+    };
+  }
+
+  /* =========================================================
+     6. BODY CREATION & ORBIT MATH
+  ========================================================= */
+  function makeRockShape(seed) {
+    const pts = [];
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const jitter = 0.72 + ((Math.sin(seed * 13.7 + i * 4.3) * 0.5 + 0.5) * 0.42);
+      pts.push({ a, d: jitter });
+    }
+    return pts;
+  }
+
+  function createBody(typeId, x, y, vx = 0, vy = 0, extra = {}) {
+    const def = CATALOG[typeId];
+    if (!def) return null;
+    // Enforce cap cleanly by trimming oldest asteroids first
+    if (state.bodies.length >= MAX_BODIES) {
+      const idx = state.bodies.findIndex(b => b.kind === 'asteroid');
+      if (idx !== -1) state.bodies.splice(idx, 1);
+      else return null;
+    }
+    const id = state.nextId++;
+    const body = {
+      id,
+      typeId,
+      name: extra.name || def.name,
+      kind: def.kind,
+      x, y, vx, vy,
+      ax: 0, ay: 0,
+      r: extra.r || def.r,
+      mass: extra.mass !== undefined ? extra.mass : def.mass,
+      rot: Math.random() * Math.PI * 2,
+      rotSpeed: def.kind === 'asteroid' ? (Math.random() - 0.5) * 3.5 : (def.style === 'haumea' ? 3.2 : 0.4),
+      trail: [],
+      trailTick: 0,
+      immune: extra.immune || 0,       // brief immunity after white hole exit
+      eruptTimer: def.kind === 'white_hole' ? 8 + Math.random() * 5 : 0,
+      rockPts: def.kind === 'asteroid' ? makeRockShape(id) : null
+    };
+    state.bodies.push(body);
+    return body;
+  }
+
+  // Pick the best parent body to auto-orbit around
+  function findOrbitParent(x, y, def) {
+    let best = null;
+    let bestScore = -Infinity;
+
+    // Satellites & moons prefer orbiting a nearby planet if tapped close to one!
+    if (def.kind === 'satellite' || def.kind === 'moon') {
+      let nearestPlanet = null;
+      let nearestD = Infinity;
+      for (const b of state.bodies) {
+        if (b.kind === 'planet' || b.kind === 'dwarf') {
+          const d = Math.hypot(x - b.x, y - b.y);
+          const localZone = Math.max(85, b.r * 5.2);
+          if (d < localZone && d > b.r + 5 && d < nearestD) {
+            nearestD = d;
+            nearestPlanet = b;
+          }
+        }
+      }
+      if (nearestPlanet) return nearestPlanet;
+    }
+
+    // Otherwise orbit the dominant attractive star or black hole (or largest planet if no stars!)
+    for (const b of state.bodies) {
+      if (b.mass <= 0) continue; // white holes repel
+      if (def.kind === 'star' && b.mass < 3000) continue;
+      const d = Math.hypot(x - b.x, y - b.y);
+      if (d < b.r + 4) continue;
+      // Score by gravitational pull (mass / d^1.6)
+      const weight = (b.kind === 'star' || b.kind === 'black_hole') ? 6 : 1;
+      const score = (b.mass * weight) / Math.pow(d + 20, 1.45);
+      if (score > bestScore) {
+        bestScore = score;
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  function computeAutoOrbitVelocity(x, y, def, clockwise = false) {
+    if (def.kind === 'white_hole' || def.kind === 'black_hole') {
+      // Holes stay steady unless orbiting a much heavier object, or slight drift if user slings them
+      const heavy = state.bodies.find(b => b.kind === 'star' && b.mass > Math.abs(def.mass) * 1.5);
+      if (!heavy) return { vx: 0, vy: 0, parent: null };
+    }
+    const parent = findOrbitParent(x, y, def);
+    if (!parent) return { vx: 0, vy: 0, parent: null };
+
+    const dx = x - parent.x;
+    const dy = y - parent.y;
+    const dist = Math.max(parent.r + def.r + 8, Math.hypot(dx, dy));
+
+    // Effective central mass for nice circular orbit
+    const effMass = parent.mass + (def.mass > 0 ? def.mass * 0.25 : 0);
+    const speed = Math.sqrt((G * effMass) / dist);
+    const dir = clockwise ? 1 : -1; // counter-clockwise by default like our Solar System!
+    const tx = (-dy / dist) * dir;
+    const ty = (dx / dist) * dir;
+
+    return {
+      vx: parent.vx + tx * speed,
+      vy: parent.vy + ty * speed,
+      parent
+    };
+  }
+
+  function spawnAsteroidBelt(x, y) {
+    const parent = findOrbitParent(x, y, CATALOG.asteroid);
+    const cx = parent ? parent.x : 0;
+    const cy = parent ? parent.y : 0;
+    const baseR = Math.max(70, Math.hypot(x - cx, y - cy));
+    const count = 18;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+      const rr = baseR + (Math.random() - 0.5) * 28;
+      const ax = cx + Math.cos(a) * rr;
+      const ay = cy + Math.sin(a) * rr;
+      const orb = computeAutoOrbitVelocity(ax, ay, CATALOG.asteroid);
+      const jitter = 0.96 + Math.random() * 0.08;
+      createBody('asteroid', ax, ay, orb.vx * jitter, orb.vy * jitter, {
+        r: 3.6 + Math.random() * 3.4
+      });
+    }
+    spawnBurst(x, y, '#c9bfb3', 14);
+    sfxPlace(CATALOG.asteroid, false);
+    showToast('🪨 Asteroid Belt created!');
+  }
+
+  /* =========================================================
+     7. PARTICLES & VISUAL EFFECTS
+  ========================================================= */
+  function spawnBurst(x, y, color, count = 18, speed = 95) {
+    for (let i = 0; i < count; i++) {
+      if (state.particles.length >= MAX_PARTICLES) state.particles.shift();
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.25 + Math.random() * 0.95) * speed;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        r: 1.5 + Math.random() * 3,
+        color,
+        life: 0.45 + Math.random() * 0.55,
+        maxLife: 1
+      });
+      state.particles[state.particles.length - 1].maxLife = state.particles[state.particles.length - 1].life;
+    }
+  }
+
+  function spawnCelebration() {
+    const colors = ['#ffcf3a', '#45e0ff', '#ff6be0', '#5fe08a', '#ffffff'];
+    for (let i = 0; i < 42; i++) {
+      const p = screenToWorld(W * 0.5 + (Math.random() - 0.5) * 260, H * 0.35 + (Math.random() - 0.5) * 120);
+      spawnBurst(p.x, p.y, colors[i % colors.length], 2, 140 / state.cam.zoom);
+    }
+  }
+
+  /* =========================================================
+     8. WHITE HOLE ERUPTION & WORMHOLE MECHANICS
+  ========================================================= */
+  function whiteHoleErupt(wh, manual = false) {
+    const pool = ['comet', 'fire_comet', 'asteroid', 'mercury', 'mars', 'pluto', 'trappist1e', 'cancri55e'];
+    const pick = manual
+      ? pool[Math.floor(Math.random() * pool.length)]
+      : (Math.random() < 0.45 ? 'comet' : Math.random() < 0.78 ? 'asteroid' : 'pluto');
+    const def = CATALOG[pick];
+    const angle = Math.random() * Math.PI * 2;
+    const dist = wh.r + def.r + 14;
+    const nx = wh.x + Math.cos(angle) * dist;
+    const ny = wh.y + Math.sin(angle) * dist;
+
+    // Give it an exciting outward burst speed
+    const ejectSpeed = 125 + Math.random() * 60;
+    const b = createBody(pick, nx, ny, wh.vx + Math.cos(angle) * ejectSpeed, wh.vy + Math.sin(angle) * ejectSpeed, {
+      immune: 1.6
+    });
+    if (b) {
+      spawnBurst(nx, ny, '#75f0ff', 22, 130);
+      sfxPlace(CATALOG.white_hole, false);
+      if (manual) showToast(`✨ White Hole blasted out ${def.name}!`);
+    }
+  }
+
+  function sendThroughWormhole(swallowed, bh, wh) {
+    state.stats.wormholeTransits++;
+    state.wormholeBeams.push({
+      x1: bh.x, y1: bh.y, x2: wh.x, y2: wh.y,
+      life: 0.9, maxLife: 0.9
+    });
+    spawnBurst(bh.x, bh.y, '#c46bff', 22, 110);
+    sfxWormhole();
+
+    // Queue exit from White Hole after brief dramatic warp delay
+    state.transitQueue.push({
+      typeId: swallowed.typeId,
+      name: swallowed.name,
+      r: swallowed.r,
+      mass: swallowed.mass,
+      whId: wh.id,
+      timer: 0.28,
+      wasSelected: state.selectedId === swallowed.id,
+      wasFollowed: state.followId === swallowed.id
+    });
+    showToast(`🌀 ${swallowed.name} warped through the Wormhole!`);
+  }
+
+  /* =========================================================
+     9. PHYSICS STEP (Velocity Verlet with Sub-steps)
+  ========================================================= */
+  function computeAccelerations(bodies) {
+    const n = bodies.length;
+    for (let i = 0; i < n; i++) {
+      bodies[i].ax = 0;
+      bodies[i].ay = 0;
+    }
+    for (let i = 0; i < n; i++) {
+      const a = bodies[i];
+      for (let j = i + 1; j < n; j++) {
+        const b = bodies[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const distSq = dx * dx + dy * dy;
+        const soft = Math.max(12, (a.r + b.r) * 0.45);
+        const effSq = distSq + soft * soft;
+        const dist = Math.sqrt(effSq);
+        const invDist3 = 1 / (effSq * dist);
+
+        // Gravitational pull (negative mass on white holes naturally creates anti-gravity push!)
+        // Prevent stars/holes from launching away due to tiny satellites/asteroids
+        if (Math.abs(b.mass) >= 2 || a.mass < 5) {
+          let fOnA = G * b.mass * invDist3;
+          // White hole repels strongly near itself but fades smoothly far away
+          if (b.kind === 'white_hole') {
+            fOnA = -G * Math.abs(b.mass) * invDist3 * (dist < 260 ? 1.25 : 0.35);
+          }
+          a.ax += dx * fOnA;
+          a.ay += dy * fOnA;
+        }
+        if (Math.abs(a.mass) >= 2 || b.mass < 5) {
+          let fOnB = G * a.mass * invDist3;
+          if (a.kind === 'white_hole') {
+            fOnB = -G * Math.abs(a.mass) * invDist3 * (dist < 260 ? 1.25 : 0.35);
+          }
+          b.ax -= dx * fOnB;
+          b.ay -= dy * fOnB;
+        }
+      }
+    }
+  }
+
+  function stepPhysics(dt) {
+    const subSteps = 4;
+    const h = dt / subSteps;
+
+    for (let s = 0; s < subSteps; s++) {
+      const bodies = state.bodies;
+      if (bodies.length > 0) {
+        computeAccelerations(bodies);
+        for (const b of bodies) {
+          b.vx += b.ax * h * 0.5;
+          b.vy += b.ay * h * 0.5;
+          b.x += b.vx * h;
+          b.y += b.vy * h;
+        }
+        computeAccelerations(bodies);
+        for (const b of bodies) {
+          b.vx += b.ax * h * 0.5;
+          b.vy += b.ay * h * 0.5;
+          b.rot += b.rotSpeed * h;
+          if (b.immune > 0) b.immune = Math.max(0, b.immune - h);
+        }
+      }
+
+      handleCollisions();
+    }
+
+    // Update trails & white hole periodic eruptions
+    for (const b of state.bodies) {
+      b.trailTick++;
+      if (b.trailTick >= 2) {
+        b.trailTick = 0;
+        b.trail.push({ x: b.x, y: b.y });
+        const maxT = b.kind === 'asteroid' ? 28 : b.kind === 'comet' ? 75 : 110;
+        if (b.trail.length > maxT) b.trail.shift();
+      }
+      if (b.kind === 'white_hole') {
+        b.eruptTimer -= dt;
+        if (b.eruptTimer <= 0) {
+          b.eruptTimer = 11 + Math.random() * 6;
+          if (state.bodies.length < 45) whiteHoleErupt(b, false);
+        }
+      }
+    }
+
+    // Process wormhole transit queue
+    for (let i = state.transitQueue.length - 1; i >= 0; i--) {
+      const item = state.transitQueue[i];
+      item.timer -= dt;
+      if (item.timer <= 0) {
+        state.transitQueue.splice(i, 1);
+        const wh = state.bodies.find(b => b.id === item.whId);
+        if (wh) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = wh.r + item.r + 14;
+          const ex = wh.x + Math.cos(angle) * dist;
+          const ey = wh.y + Math.sin(angle) * dist;
+          const sp = 145 + Math.random() * 55;
+          const nb = createBody(item.typeId, ex, ey, wh.vx + Math.cos(angle) * sp, wh.vy + Math.sin(angle) * sp, {
+            name: item.name, r: item.r, mass: item.mass, immune: 1.8
+          });
+          if (nb) {
+            spawnBurst(ex, ey, '#75f0ff', 24, 140);
+            if (item.wasSelected) selectBody(nb.id);
+            if (item.wasFollowed) state.followId = nb.id;
+          }
+        }
+      }
+    }
+
+    // Particles & beams
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.wormholeBeams.length - 1; i >= 0; i--) {
+      state.wormholeBeams[i].life -= dt;
+      if (state.wormholeBeams[i].life <= 0) state.wormholeBeams.splice(i, 1);
+    }
+  }
+
+  function handleCollisions() {
+    const bodies = state.bodies;
+    const toRemove = new Set();
+
+    for (let i = 0; i < bodies.length; i++) {
+      const a = bodies[i];
+      if (toRemove.has(a.id)) continue;
+      for (let j = i + 1; j < bodies.length; j++) {
+        const b = bodies[j];
+        if (toRemove.has(b.id)) continue;
+
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const touch = (a.r + b.r) * 0.82;
+        if (dist >= touch) continue;
+
+        // 1. Black Hole eats anything (except another immune object or white hole bounces!)
+        if (a.kind === 'black_hole' || b.kind === 'black_hole') {
+          const bh = a.kind === 'black_hole' ? a : b;
+          const other = bh === a ? b : a;
+          if (other.immune > 0) continue;
+          if (other.kind === 'white_hole') {
+            // Repel bounce between black & white hole so wormhole pair stays alive!
+            const nx = (other.x - bh.x) / (dist || 1);
+            const ny = (other.y - bh.y) / (dist || 1);
+            other.vx += nx * 120; other.vy += ny * 120;
+            bh.vx -= nx * 40; bh.vy -= ny * 40;
+            spawnBurst((bh.x + other.x) * 0.5, (bh.y + other.y) * 0.5, '#d480ff', 16, 120);
+            continue;
+          }
+          if (other.kind === 'black_hole') {
+            // Merge two black holes!
+            const big = bh.mass >= other.mass ? bh : other;
+            const small = big === bh ? other : bh;
+            big.mass = Math.min(55000, big.mass + small.mass * 0.45);
+            big.r = Math.min(36, big.r + 3.5);
+            toRemove.add(small.id);
+            spawnBurst(big.x, big.y, '#c46bff', 28, 150);
+            sfxWormhole();
+            showToast('🕳️ Two Black Holes merged into a Supermassive Black Hole!');
+            continue;
+          }
+
+          // Check if a White Hole exists -> WORMHOLE TELEPORT!
+          const whiteHoles = bodies.filter(w => w.kind === 'white_hole' && !toRemove.has(w.id));
+          toRemove.add(other.id);
+          if (whiteHoles.length > 0) {
+            const wh = whiteHoles[Math.floor(Math.random() * whiteHoles.length)];
+            sendThroughWormhole(other, bh, wh);
+          } else {
+            bh.mass = Math.min(50000, bh.mass + Math.max(80, Math.abs(other.mass) * 0.35));
+            bh.r = Math.min(34, bh.r + 0.65);
+            spawnBurst(bh.x, bh.y, '#ff8b3d', 20, 100);
+            sfxBoom();
+            if (!state.wormholeTipShown && other.kind !== 'asteroid') {
+              state.wormholeTipShown = true;
+              showToast(`🕳️ Black Hole ate ${other.name}! Add a White Hole to make a Wormhole!`);
+            }
+          }
+          continue;
+        }
+
+        // 2. White Hole bounces everything gently outward!
+        if (a.kind === 'white_hole' || b.kind === 'white_hole') {
+          const wh = a.kind === 'white_hole' ? a : b;
+          const other = wh === a ? b : a;
+          const nx = (other.x - wh.x) / (dist || 1);
+          const ny = (other.y - wh.y) / (dist || 1);
+          other.x = wh.x + nx * (wh.r + other.r + 4);
+          other.y = wh.y + ny * (wh.r + other.r + 4);
+          other.vx = wh.vx + nx * 135;
+          other.vy = wh.vy + ny * 135;
+          spawnBurst(other.x, other.y, '#75f0ff', 10, 80);
+          continue;
+        }
+
+        // 3. Star collisions
+        if (a.kind === 'star' || b.kind === 'star') {
+          const star = a.kind === 'star' ? a : b;
+          const other = star === a ? b : a;
+          if (other.kind === 'star') {
+            // Merge stars into a dazzling giant flare!
+            const big = star.mass >= other.mass ? star : other;
+            const small = big === star ? other : star;
+            big.mass = Math.min(32000, big.mass + small.mass * 0.4);
+            big.r = Math.min(48, big.r + 4);
+            toRemove.add(small.id);
+            spawnBurst(big.x, big.y, '#ffe58a', 36, 180);
+            sfxBoom();
+            showToast('💥 Cosmic Star Collision!');
+          } else {
+            // Planet/comet falls into star -> solar flare!
+            toRemove.add(other.id);
+            spawnBurst(other.x, other.y, CATALOG[star.typeId].glow || '#ffcf3a', 18, 120);
+            if (other.kind !== 'asteroid') sfxBoom();
+          }
+          continue;
+        }
+
+        // 4. Asteroid / Comet hitting a planet or satellite -> cool impact sparks!
+        const aSmall = (a.kind === 'asteroid' || a.kind === 'comet');
+        const bSmall = (b.kind === 'asteroid' || b.kind === 'comet');
+        if (aSmall !== bSmall) {
+          const small = aSmall ? a : b;
+          const big = aSmall ? b : a;
+          if (big.kind === 'satellite') continue; // satellites don't crush easily on stray dust
+          toRemove.add(small.id);
+          const col = small.kind === 'comet' ? (CATALOG[small.typeId].tailColor || '#66ecff') : '#ffaa55';
+          spawnBurst(small.x, small.y, col, 14, 90);
+          continue;
+        }
+
+        // 5. Two planets colliding -> larger survives with fiery smash!
+        if (a.kind === 'planet' && b.kind === 'planet') {
+          const big = a.mass >= b.mass ? a : b;
+          const small = big === a ? b : a;
+          toRemove.add(small.id);
+          big.r = Math.min(28, big.r + 1.2);
+          big.mass += small.mass * 0.5;
+          spawnBurst(small.x, small.y, '#ff9d2e', 24, 130);
+          sfxBoom();
+          showToast(`💥 ${big.name} collided with ${small.name}!`);
+        }
+      }
+    }
+
+    if (toRemove.size > 0) {
+      state.bodies = state.bodies.filter(b => !toRemove.has(b.id));
+      if (state.selectedId && toRemove.has(state.selectedId)) {
+        // Only clear inspector if not currently warping through wormhole
+        const warping = state.transitQueue.some(q => q.wasSelected);
+        if (!warping) closeInspector();
+      }
+      if (state.followId && toRemove.has(state.followId)) {
+        const warping = state.transitQueue.some(q => q.wasFollowed);
+        if (!warping) state.followId = null;
+      }
+      updateHudCount();
+    }
+  }
+
+  /* =========================================================
+     10. PREDICTED ORBIT PATH (While Drag-Slinging!)
+  ========================================================= */
+  function predictOrbitPath(startX, startY, vx, vy, def) {
+    const pts = [];
+    let x = startX, y = startY, cvx = vx, cvy = vy;
+    const h = 0.032;
+    const steps = 95;
+    // Snapshot gravity sources (stars, holes, heavy planets)
+    const sources = state.bodies.filter(b => Math.abs(b.mass) >= 15);
+
+    for (let i = 0; i < steps; i++) {
+      let ax = 0, ay = 0;
+      let hit = false;
+      for (const s of sources) {
+        const dx = s.x - x;
+        const dy = s.y - y;
+        const d2 = dx * dx + dy * dy;
+        const d = Math.sqrt(d2 + 120);
+        if (d < s.r * 0.85) { hit = true; break; }
+        let f = G * s.mass / (d2 * d + 120 * d);
+        if (s.kind === 'white_hole') f = -G * Math.abs(s.mass) / (d2 * d + 120 * d);
+        ax += dx * f;
+        ay += dy * f;
+      }
+      if (hit) break;
+      cvx += ax * h;
+      cvy += ay * h;
+      x += cvx * h;
+      y += cvy * h;
+      if (i % 2 === 0) pts.push({ x, y });
+    }
+    return pts;
+  }
+
+  /* =========================================================
+     11. PROCEDURAL CELESTIAL RENDERER
+     Used for both the live space canvas and dock/inspector icons!
+  ========================================================= */
+  function drawBodySprite(c, def, r, rot, time, rockPts = null, parentStarDir = null) {
+    c.save();
+
+    /* --- BLACK HOLE --- */
+    if (def.kind === 'black_hole') {
+      // Gravitational lensing outer glow
+      const g = c.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 2.5);
+      g.addColorStop(0, 'rgba(184,92,255,.55)');
+      g.addColorStop(0.35, 'rgba(255,123,41,.38)');
+      g.addColorStop(0.7, 'rgba(90,25,180,.12)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(0, 0, r * 2.5, 0, Math.PI * 2); c.fill();
+
+      // Swirling accretion disk
+      c.save();
+      c.rotate(time * 0.9);
+      for (let i = 0; i < 3; i++) {
+        c.rotate(Math.PI / 3);
+        c.strokeStyle = i === 0 ? 'rgba(255,185,75,.85)' : 'rgba(190,105,255,.55)';
+        c.lineWidth = Math.max(1.5, r * 0.14);
+        c.beginPath();
+        c.ellipse(0, 0, r * 1.95, r * 0.62, 0, 0, Math.PI * 2);
+        c.stroke();
+      }
+      c.restore();
+
+      // Event horizon + photon ring
+      c.fillStyle = '#030108';
+      c.beginPath(); c.arc(0, 0, r * 0.88, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffcf70';
+      c.lineWidth = Math.max(1.5, r * 0.11);
+      c.beginPath(); c.arc(0, 0, r * 0.92, 0, Math.PI * 2); c.stroke();
+      c.restore();
+      return;
+    }
+
+    /* --- WHITE HOLE --- */
+    if (def.kind === 'white_hole') {
+      const pulse = 1 + Math.sin(time * 4.5) * 0.08;
+      const g = c.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 2.7 * pulse);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.32, 'rgba(130,245,255,.85)');
+      g.addColorStop(0.65, 'rgba(135,115,255,.32)');
+      g.addColorStop(1, 'rgba(69,224,255,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(0, 0, r * 2.7 * pulse, 0, Math.PI * 2); c.fill();
+
+      // Outward expanding pulse ring
+      const ringPhase = (time * 0.85) % 1;
+      c.strokeStyle = `rgba(165,250,255,${(1 - ringPhase) * 0.75})`;
+      c.lineWidth = Math.max(1.2, r * 0.1);
+      c.beginPath();
+      c.arc(0, 0, r * (0.85 + ringPhase * 1.65), 0, Math.PI * 2);
+      c.stroke();
+
+      // Radiant rays
+      c.save();
+      c.rotate(-time * 1.1);
+      c.strokeStyle = 'rgba(255,255,255,.75)';
+      c.lineWidth = Math.max(1.2, r * 0.09);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        c.beginPath();
+        c.moveTo(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9);
+        c.lineTo(Math.cos(a) * r * 1.75, Math.sin(a) * r * 1.75);
+        c.stroke();
+      }
+      c.restore();
+
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(0, 0, r * 0.85, 0, Math.PI * 2); c.fill();
+      c.restore();
+      return;
+    }
+
+    /* --- STARS --- */
+    if (def.kind === 'star') {
+      const pulse = 1 + Math.sin(time * 3.1) * 0.04;
+      const g = c.createRadialGradient(0, 0, r * 0.35, 0, 0, r * 2.5 * pulse);
+      g.addColorStop(0, '#fffbe6');
+      g.addColorStop(0.32, def.color);
+      g.addColorStop(0.62, def.glow + '55');
+      g.addColorStop(1, def.glow + '00');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(0, 0, r * 2.5 * pulse, 0, Math.PI * 2); c.fill();
+
+      // Pulsar rotating jets!
+      if (def.pulsar) {
+        c.save();
+        c.rotate(time * 5.2);
+        const jet = c.createLinearGradient(0, -r * 3.6, 0, r * 3.6);
+        jet.addColorStop(0, 'rgba(69,224,255,0)');
+        jet.addColorStop(0.45, 'rgba(180,255,255,.85)');
+        jet.addColorStop(0.55, 'rgba(180,255,255,.85)');
+        jet.addColorStop(1, 'rgba(69,224,255,0)');
+        c.fillStyle = jet;
+        c.beginPath();
+        c.moveTo(-r * 0.14, 0); c.lineTo(-r * 0.55, -r * 3.6); c.lineTo(r * 0.55, -r * 3.6); c.lineTo(r * 0.14, 0);
+        c.lineTo(r * 0.55, r * 3.6); c.lineTo(-r * 0.55, r * 3.6); c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      // Star core gradient
+      const cg = c.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(0.45, def.color);
+      cg.addColorStop(1, def.color2);
+      c.fillStyle = cg;
+      c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+      c.restore();
+      return;
+    }
+
+    /* --- HUMAN-MADE SATELLITES --- */
+    if (def.kind === 'satellite') {
+      c.rotate(rot * 0.25);
+      const s = r / 8;
+      c.scale(s, s);
+      if (def.satType === 'iss') {
+        // Golden solar wing pairs
+        c.fillStyle = '#e8a838';
+        c.fillRect(-10, -7, 4, 14);
+        c.fillRect(6, -7, 4, 14);
+        c.strokeStyle = '#ffdf85'; c.lineWidth = 0.7;
+        c.strokeRect(-10, -7, 4, 14); c.strokeRect(6, -7, 4, 14);
+        // Central truss & white modules
+        c.fillStyle = '#e8eef8';
+        c.fillRect(-7, -1.5, 14, 3);
+        c.fillRect(-2.5, -5, 5, 10);
+        c.fillStyle = '#45e0ff';
+        c.fillRect(-1.2, -1.2, 2.4, 2.4);
+      } else if (def.satType === 'jwst') {
+        // Layered diamond sunshield
+        c.fillStyle = '#c89eff';
+        c.beginPath(); c.moveTo(0, 8); c.lineTo(9, 2); c.lineTo(0, -2); c.lineTo(-9, 2); c.closePath(); c.fill();
+        c.fillStyle = '#e7d6ff';
+        c.beginPath(); c.moveTo(0, 6); c.lineTo(7.5, 1.2); c.lineTo(0, -2.5); c.lineTo(-7.5, 1.2); c.closePath(); c.fill();
+        // Iconic golden hexagonal mirror!
+        c.fillStyle = '#ffcf3a';
+        c.strokeStyle = '#996500'; c.lineWidth = 0.8;
+        c.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+          const px = Math.cos(a) * 5.2, py = -3.2 + Math.sin(a) * 5.2;
+          i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+        }
+        c.closePath(); c.fill(); c.stroke();
+      } else if (def.satType === 'hubble') {
+        c.fillStyle = '#3b82f6';
+        c.fillRect(-9.5, -2.2, 19, 4.4);
+        c.strokeStyle = '#93c5fd'; c.lineWidth = 0.7; c.strokeRect(-9.5, -2.2, 19, 4.4);
+        c.fillStyle = '#e2e8f0';
+        c.fillRect(-3.2, -6.5, 6.4, 13);
+        c.fillStyle = '#1e293b';
+        c.fillRect(-2.4, -7.2, 4.8, 2);
+      } else if (def.satType === 'voyager') {
+        // High-gain white parabolic dish + golden boom
+        c.strokeStyle = '#ffcf3a'; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(9, 7); c.stroke();
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(-8, 6); c.stroke();
+        c.fillStyle = '#f8fafc';
+        c.beginPath(); c.arc(0, -1, 5.8, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 1; c.stroke();
+        c.fillStyle = '#ffcf3a';
+        c.beginPath(); c.arc(0, -1, 1.8, 0, Math.PI * 2); c.fill();
+      } else if (def.satType === 'sputnik') {
+        // 4 swept-back radio antennas
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 1.1;
+        [[-7, 8], [-3, 9], [3, 9], [7, 8]].forEach(([ex, ey]) => {
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(ex, ey); c.stroke();
+        });
+        c.fillStyle = '#e2e8f0';
+        c.beginPath(); c.arc(0, -1, 4.8, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(-1.5, -2.5, 1.5, 0, Math.PI * 2); c.fill();
+        // Blinking radio beep ring
+        const p = (time * 1.8) % 1;
+        c.strokeStyle = `rgba(69,224,255,${(1 - p) * 0.8})`;
+        c.lineWidth = 1;
+        c.beginPath(); c.arc(0, -1, 5 + p * 8, 0, Math.PI * 2); c.stroke();
+      } else if (def.satType === 'gps') {
+        c.fillStyle = '#2563eb';
+        c.fillRect(-10, -2.5, 6.5, 5); c.fillRect(3.5, -2.5, 6.5, 5);
+        c.fillStyle = '#ffcf3a';
+        c.fillRect(-3.5, -3.5, 7, 7);
+        c.fillStyle = '#5fe08a';
+        c.beginPath(); c.arc(0, 5.5, 1.8, 0, Math.PI * 2); c.fill();
+      } else {
+        // Parker Solar Probe
+        c.fillStyle = '#cbd5e1';
+        c.fillRect(-2.5, -1, 5, 8);
+        c.fillStyle = '#ff9d2e';
+        c.beginPath();
+        c.moveTo(-7, -3); c.lineTo(7, -3); c.lineTo(5, 1); c.lineTo(-5, 1); c.closePath();
+        c.fill();
+        c.fillStyle = '#fff5d6';
+        c.fillRect(-6, -4.5, 12, 1.6);
+      }
+      c.restore();
+      return;
+    }
+
+    /* --- ASTEROID --- */
+    if (def.kind === 'asteroid' || def.kind === 'belt') {
+      if (def.kind === 'belt') {
+        // Icon representation of an asteroid ring
+        c.strokeStyle = 'rgba(200,190,175,.35)';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.arc(0, 0, r * 1.15, 0, Math.PI * 2); c.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + 0.2;
+          c.fillStyle = i % 2 ? '#c2b5a7' : '#8c8075';
+          c.beginPath(); c.arc(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15, 2.4, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+        return;
+      }
+      c.rotate(rot);
+      const pts = rockPts || makeRockShape(3);
+      c.fillStyle = def.color;
+      c.strokeStyle = def.color2;
+      c.lineWidth = 1.1;
+      c.beginPath();
+      pts.forEach((p, i) => {
+        const px = Math.cos(p.a) * r * p.d;
+        const py = Math.sin(p.a) * r * p.d;
+        i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+      });
+      c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = def.color2;
+      c.beginPath(); c.arc(-r * 0.2, -r * 0.15, r * 0.22, 0, Math.PI * 2); c.fill();
+      c.restore();
+      return;
+    }
+
+    /* --- COMET (with Solar-Wind Tail pointing away from nearest star!) --- */
+    if (def.kind === 'comet') {
+      const tailAngle = parentStarDir !== null ? parentStarDir : -Math.PI * 0.78;
+      c.save();
+      c.rotate(tailAngle);
+      const tailLen = r * 6.8;
+      const tg = c.createLinearGradient(0, 0, tailLen, 0);
+      tg.addColorStop(0, def.tailColor || '#66ecff');
+      tg.addColorStop(0.45, (def.color2 || '#45c4ff') + '66');
+      tg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = tg;
+      c.beginPath();
+      c.moveTo(0, -r * 0.75);
+      c.lineTo(tailLen, -r * 1.9);
+      c.lineTo(tailLen * 0.85, 0);
+      c.lineTo(tailLen, r * 1.9);
+      c.lineTo(0, r * 0.75);
+      c.closePath();
+      c.fill();
+      c.restore();
+
+      const cg = c.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.5);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(0.5, def.color);
+      cg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = cg;
+      c.beginPath(); c.arc(0, 0, r * 1.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+      return;
+    }
+
+    /* --- PLANETS, EXOPLANETS, DWARF PLANETS & MOONS --- */
+    // Back half of ring (behind sphere)
+    if (def.ring) {
+      drawPlanetRing(c, r, def.ring, true);
+    }
+
+    // Soft atmosphere halo
+    if (def.atmo) {
+      const ag = c.createRadialGradient(0, 0, r * 0.85, 0, 0, r * 1.38);
+      ag.addColorStop(0, def.atmo + '55');
+      ag.addColorStop(1, def.atmo + '00');
+      c.fillStyle = ag;
+      c.beginPath(); c.arc(0, 0, r * 1.38, 0, Math.PI * 2); c.fill();
+    }
+
+    // Haumea is egg-shaped!
+    c.save();
+    if (def.style === 'haumea') {
+      c.rotate(rot * 0.5);
+      c.scale(1.32, 0.78);
+    }
+
+    // Base sphere clip
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.clip();
+
+    // Base shading
+    const bg = c.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.12, 0, 0, r * 1.15);
+    bg.addColorStop(0, def.color);
+    bg.addColorStop(1, def.color2);
+    c.fillStyle = bg;
+    c.fillRect(-r, -r, r * 2, r * 2);
+
+    // Surface details by style
+    if (def.style === 'earth') {
+      c.fillStyle = def.color2;
+      c.beginPath(); c.ellipse(-r * 0.25, -r * 0.15, r * 0.42, r * 0.28, 0.4, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(r * 0.35, r * 0.25, r * 0.34, r * 0.26, -0.3, 0, Math.PI * 2); c.fill();
+      // White cloud wisps
+      c.fillStyle = 'rgba(255,255,255,.42)';
+      c.beginPath(); c.ellipse(r * 0.1, -r * 0.48, r * 0.55, r * 0.14, 0.1, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(-r * 0.2, r * 0.45, r * 0.48, r * 0.12, -0.1, 0, Math.PI * 2); c.fill();
+    } else if (def.style === 'jupiter' || def.style === 'banded') {
+      const bands = [-0.55, -0.2, 0.15, 0.5];
+      bands.forEach((by, idx) => {
+        c.fillStyle = idx % 2 === 0 ? 'rgba(255,245,220,.32)' : 'rgba(135,62,24,.34)';
+        c.fillRect(-r, by * r, r * 2, r * 0.24);
+      });
+      if (def.style === 'jupiter') {
+        c.fillStyle = '#d94d2b';
+        c.beginPath(); c.ellipse(r * 0.24, r * 0.22, r * 0.26, r * 0.15, -0.1, 0, Math.PI * 2); c.fill();
+      }
+    } else if (def.style === 'swirl' || def.style === 'neptune' || def.style === 'ocean') {
+      c.strokeStyle = 'rgba(255,255,255,.32)';
+      c.lineWidth = Math.max(1.2, r * 0.14);
+      for (let i = -1; i <= 1; i++) {
+        c.beginPath();
+        c.moveTo(-r, i * r * 0.38);
+        c.quadraticCurveTo(0, (i * 0.38 + 0.18) * r, r, i * r * 0.35);
+        c.stroke();
+      }
+    } else if (def.style === 'mars') {
+      c.fillStyle = 'rgba(255,255,255,.78)';
+      c.beginPath(); c.ellipse(0, -r * 0.84, r * 0.44, r * 0.18, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(90,25,10,.3)';
+      c.beginPath(); c.arc(r * 0.22, r * 0.15, r * 0.28, 0, Math.PI * 2); c.fill();
+    } else if (def.style === 'pluto') {
+      // Pluto's famous heart!
+      c.fillStyle = 'rgba(255,248,236,.82)';
+      c.beginPath();
+      c.arc(-r * 0.08, -r * 0.05, r * 0.24, 0, Math.PI * 2);
+      c.arc(r * 0.16, -r * 0.05, r * 0.24, 0, Math.PI * 2);
+      c.moveTo(-r * 0.3, 0); c.lineTo(r * 0.04, r * 0.42); c.lineTo(r * 0.38, 0);
+      c.fill();
+    } else if (def.style === 'crater') {
+      c.fillStyle = 'rgba(0,0,0,.22)';
+      [[-0.3, -0.2, 0.22], [0.28, 0.18, 0.26], [-0.1, 0.4, 0.16]].forEach(([cx, cy, cr]) => {
+        c.beginPath(); c.arc(cx * r, cy * r, cr * r, 0, Math.PI * 2); c.fill();
+      });
+    } else if (def.style === 'europa') {
+      c.strokeStyle = 'rgba(176,105,70,.55)';
+      c.lineWidth = Math.max(1, r * 0.1);
+      c.beginPath(); c.moveTo(-r, -r * 0.3); c.lineTo(r, r * 0.4); c.moveTo(-r * 0.4, r); c.lineTo(r * 0.6, -r); c.stroke();
+    } else if (def.style === 'diamond') {
+      // Lava cracks + glittering diamond sparkles!
+      c.strokeStyle = '#ff6d1f'; c.lineWidth = Math.max(1, r * 0.11);
+      c.beginPath(); c.moveTo(-r * 0.7, r * 0.1); c.lineTo(0, r * 0.3); c.lineTo(r * 0.65, -r * 0.2); c.stroke();
+      c.fillStyle = '#c4f8ff';
+      [[-0.35, -0.32], [0.22, -0.25], [-0.1, 0.1], [0.35, 0.28]].forEach(([sx, sy]) => {
+        c.beginPath(); c.arc(sx * r, sy * r, r * 0.1, 0, Math.PI * 2); c.fill();
+      });
+    }
+
+    // Subtle 3D crescent shadow
+    const sh = c.createRadialGradient(-r * 0.4, -r * 0.4, r * 0.3, 0, 0, r * 1.15);
+    sh.addColorStop(0, 'rgba(255,255,255,.16)');
+    sh.addColorStop(0.65, 'rgba(0,0,0,0)');
+    sh.addColorStop(1, 'rgba(0,0,0,.48)');
+    c.fillStyle = sh;
+    c.fillRect(-r, -r, r * 2, r * 2);
+
+    c.restore();
+
+    // Front half of ring (in front of sphere)
+    if (def.ring) {
+      drawPlanetRing(c, r, def.ring, false);
+    }
+
+    c.restore();
+  }
+
+  function drawPlanetRing(c, r, ring, backHalf) {
+    c.save();
+    c.rotate(ring.tilt);
+    const rxOuter = r * ring.outer;
+    const ryOuter = r * ring.outer * 0.34;
+    const rxMid = r * ((ring.inner + ring.outer) * 0.5);
+    const ryMid = ryOuter * ((ring.inner + ring.outer) / (2 * ring.outer));
+    const startA = backHalf ? Math.PI : 0;
+    const endA = backHalf ? Math.PI * 2 : Math.PI;
+
+    c.strokeStyle = ring.color1;
+    c.lineWidth = Math.max(1.5, r * (ring.outer - ring.inner) * 0.38);
+    c.beginPath();
+    c.ellipse(0, 0, rxMid, ryMid, 0, startA, endA);
+    c.stroke();
+
+    c.strokeStyle = ring.color2;
+    c.lineWidth = Math.max(1, r * (ring.outer - ring.inner) * 0.16);
+    c.beginPath();
+    c.ellipse(0, 0, rxOuter * 0.94, ryOuter * 0.94, 0, startA, endA);
+    c.stroke();
+    c.restore();
+  }
+
+  function renderIconToCanvas(el, def) {
+    const ic = el.getContext('2d');
+    const w = el.width, h = el.height;
+    ic.clearRect(0, 0, w, h);
+    ic.save();
+    ic.translate(w * 0.5, h * 0.5);
+    let drawR = w * 0.27;
+    if (def.ring && def.ring.outer > 2.5) drawR = w * 0.16;
+    else if (def.ring) drawR = w * 0.21;
+    else if (def.kind === 'star' || def.kind === 'black_hole' || def.kind === 'white_hole') drawR = w * 0.21;
+    else if (def.kind === 'comet') { ic.translate(w * 0.12, -h * 0.08); drawR = w * 0.12; }
+    else if (def.kind === 'satellite') drawR = w * 0.26;
+    drawBodySprite(ic, def, drawR, 0.3, 1.2, null, Math.PI * 0.78);
+    ic.restore();
+  }
+
+  /* =========================================================
+     12. MAIN RENDER LOOP
+  ========================================================= */
+  let pointerState = {
+    active: false,
+    mode: null,        // 'place' | 'pan'
+    startSx: 0, startSy: 0,
+    currSx: 0, currSy: 0,
+    startWx: 0, startWy: 0,
+    camStartX: 0, camStartY: 0,
+    moved: false,
+    pointers: new Map(),
+    pinchDist: 0,
+    pinchZoom: 1,
+    isTouch: false,
+    hoverSx: -999, hoverSy: -999
+  };
+
+  function drawScene() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    // Deep cosmic gradient background
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+    bg.addColorStop(0, '#0d1438');
+    bg.addColorStop(0.55, '#070a1e');
+    bg.addColorStop(1, '#03040c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle parallax nebula clouds
+    for (const nb of nebulae) {
+      const sx = W * 0.5 + (nb.x - state.cam.x * 0.14);
+      const sy = H * 0.5 + (nb.y - state.cam.y * 0.14);
+      const g = ctx.createRadialGradient(sx, sy, 10, sx, sy, nb.r);
+      g.addColorStop(0, nb.c);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sx, sy, nb.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Parallax twinkling starfield
+    for (const st of bgStars) {
+      let sx = ((st.x - state.cam.x * 0.18) % 2400 + 2400) % 2400 - 1200 + W * 0.5;
+      let sy = ((st.y - state.cam.y * 0.18) % 2400 + 2400) % 2400 - 1200 + H * 0.5;
+      if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) continue;
+      const alpha = 0.35 + 0.55 * (Math.sin(state.time * st.sp + st.tw) * 0.5 + 0.5);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = st.hue;
+      ctx.beginPath(); ctx.arc(sx, sy, st.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // World space transform
+    ctx.save();
+    ctx.translate(W * 0.5, H * 0.5);
+    ctx.scale(state.cam.zoom, state.cam.zoom);
+    ctx.translate(-state.cam.x, -state.cam.y);
+
+    // Subtle wormhole tether between Black Holes & White Holes!
+    const bhs = state.bodies.filter(b => b.kind === 'black_hole');
+    const whs = state.bodies.filter(b => b.kind === 'white_hole');
+    if (bhs.length > 0 && whs.length > 0) {
+      ctx.save();
+      ctx.setLineDash([8 / state.cam.zoom, 10 / state.cam.zoom]);
+      ctx.lineDashOffset = -state.time * 45;
+      ctx.strokeStyle = 'rgba(180,120,255,.26)';
+      ctx.lineWidth = 2.2 / state.cam.zoom;
+      for (const bh of bhs) {
+        for (const wh of whs) {
+          ctx.beginPath(); ctx.moveTo(bh.x, bh.y); ctx.lineTo(wh.x, wh.y); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Active wormhole flash beams
+    for (const beam of state.wormholeBeams) {
+      const a = beam.life / beam.maxLife;
+      ctx.save();
+      const grad = ctx.createLinearGradient(beam.x1, beam.y1, beam.x2, beam.y2);
+      grad.addColorStop(0, `rgba(196,107,255,${a})`);
+      grad.addColorStop(0.5, `rgba(255,255,255,${a})`);
+      grad.addColorStop(1, `rgba(117,240,255,${a})`);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = (7 * a + 2) / state.cam.zoom;
+      ctx.beginPath(); ctx.moveTo(beam.x1, beam.y1); ctx.lineTo(beam.x2, beam.y2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Orbit Trails
+    if (state.showTrails) {
+      for (const b of state.bodies) {
+        if (b.trail.length < 2) continue;
+        const def = CATALOG[b.typeId];
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(1.2, (b.kind === 'comet' ? 2.4 : 1.7) / state.cam.zoom);
+        const col = def.tailColor || def.atmo || def.color || '#7ef0ff';
+        const pts = b.trail;
+        // Draw in 3 fading segments for speed & smooth gradient feel
+        const segs = 3;
+        for (let s = 0; s < segs; s++) {
+          const i0 = Math.floor((s / segs) * (pts.length - 1));
+          const i1 = Math.floor(((s + 1) / segs) * (pts.length - 1));
+          if (i1 <= i0) continue;
+          ctx.globalAlpha = ((s + 1) / segs) * (b.kind === 'asteroid' ? 0.25 : 0.48);
+          ctx.strokeStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(pts[i0].x, pts[i0].y);
+          for (let k = i0 + 1; k <= i1; k++) ctx.lineTo(pts[k].x, pts[k].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Hover / Auto-orbit preview ring when placing on desktop
+    if (state.tool === 'place' && !pointerState.active && pointerState.hoverSx > 0) {
+      const wpt = screenToWorld(pointerState.hoverSx, pointerState.hoverSy);
+      const def = CATALOG[state.selectedItem];
+      if (def) {
+        const parent = findOrbitParent(wpt.x, wpt.y, def);
+        if (parent && def.kind !== 'black_hole' && def.kind !== 'white_hole') {
+          const rad = Math.hypot(wpt.x - parent.x, wpt.y - parent.y);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,207,58,.24)';
+          ctx.setLineDash([6 / state.cam.zoom, 6 / state.cam.zoom]);
+          ctx.lineWidth = 1.5 / state.cam.zoom;
+          ctx.beginPath(); ctx.arc(parent.x, parent.y, rad, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    // Drag-to-sling preview arrow & predicted orbit trajectory!
+    if (pointerState.active && pointerState.mode === 'place') {
+      const def = CATALOG[state.selectedItem];
+      if (def && def.kind !== 'belt') {
+        const w0 = { x: pointerState.startWx, y: pointerState.startWy };
+        const w1 = screenToWorld(pointerState.currSx, pointerState.currSy);
+        const dragScreenDist = Math.hypot(pointerState.currSx - pointerState.startSx, pointerState.currSy - pointerState.startSy);
+        const slingMin = pointerState.isTouch ? 24 : 14;
+
+        if (dragScreenDist > slingMin) {
+          // Slingshot vector (pull back like a slingshot or drag forward? Pull-forward feels intuitive for kids! Let's check:
+          // Actually dragging from point A toward B launches in direction A -> B with arrow pointing where it goes — super intuitive!)
+          const vx = (w1.x - w0.x) * 1.45;
+          const vy = (w1.y - w0.y) * 1.45;
+
+          const path = predictOrbitPath(w0.x, w0.y, vx, vy, def);
+          if (path.length > 1) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(69,224,255,.78)';
+            ctx.setLineDash([5 / state.cam.zoom, 6 / state.cam.zoom]);
+            ctx.lineWidth = 2.2 / state.cam.zoom;
+            ctx.beginPath();
+            ctx.moveTo(w0.x, w0.y);
+            for (const pt of path) ctx.lineTo(pt.x, pt.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Launch arrow
+          ctx.save();
+          ctx.strokeStyle = '#ffcf3a';
+          ctx.lineWidth = 3 / state.cam.zoom;
+          ctx.beginPath(); ctx.moveTo(w0.x, w0.y); ctx.lineTo(w1.x, w1.y); ctx.stroke();
+          const ang = Math.atan2(w1.y - w0.y, w1.x - w0.x);
+          const hs = 12 / state.cam.zoom;
+          ctx.fillStyle = '#ffcf3a';
+          ctx.beginPath();
+          ctx.moveTo(w1.x, w1.y);
+          ctx.lineTo(w1.x - Math.cos(ang - 0.45) * hs, w1.y - Math.sin(ang - 0.45) * hs);
+          ctx.lineTo(w1.x - Math.cos(ang + 0.45) * hs, w1.y - Math.sin(ang + 0.45) * hs);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+
+        // Ghost preview of object at placement spot
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        ctx.translate(w0.x, w0.y);
+        drawBodySprite(ctx, def, def.r, 0, state.time);
+        ctx.restore();
+      }
+    }
+
+    // Find stars for comet solar-wind tails
+    const stars = state.bodies.filter(b => b.kind === 'star');
+
+    // Draw all celestial bodies (stars/holes first, then planets, then satellites/comets)
+    for (const b of state.bodies) {
+      const def = CATALOG[b.typeId];
+      let tailDir = null;
+      if (b.kind === 'comet' && stars.length > 0) {
+        let nearest = stars[0], minD = Infinity;
+        for (const st of stars) {
+          const d = Math.hypot(b.x - st.x, b.y - st.y);
+          if (d < minD) { minD = d; nearest = st; }
+        }
+        tailDir = Math.atan2(b.y - nearest.y, b.x - nearest.x);
+      }
+
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      drawBodySprite(ctx, def, b.r, b.rot, state.time, b.rockPts, tailDir);
+
+      // Selection / Follow ring
+      if (b.id === state.selectedId || b.id === state.followId) {
+        ctx.strokeStyle = b.id === state.followId ? '#5fe08a' : '#45e0ff';
+        ctx.lineWidth = 2.2 / state.cam.zoom;
+        ctx.setLineDash([5 / state.cam.zoom, 4 / state.cam.zoom]);
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r + 7 / state.cam.zoom, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+
+      // Name labels (keep zoomed-out overview tidy by showing moon/satellite labels when zoomed in or selected)
+      const isTinyOrbiter = b.kind === 'moon' || b.kind === 'satellite';
+      const showThisLabel = state.showLabels && b.kind !== 'asteroid' &&
+        (!isTinyOrbiter || state.cam.zoom >= 0.78 || b.id === state.selectedId || b.id === state.followId);
+      if (showThisLabel) {
+        const fontSize = Math.max(10, 12.5 / Math.pow(state.cam.zoom, 0.35)) / state.cam.zoom;
+        ctx.save();
+        ctx.font = `700 ${fontSize}px "Baloo 2", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = b.id === state.selectedId ? '#ffcf3a' : 'rgba(235,242,255,.86)';
+        ctx.shadowColor = 'rgba(0,0,0,.9)';
+        ctx.shadowBlur = 4 / state.cam.zoom;
+        ctx.fillText(b.name, b.x, b.y + b.r + 14 / state.cam.zoom);
+        ctx.restore();
+      }
+    }
+
+    // Particles
+    for (const p of state.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r / Math.sqrt(state.cam.zoom), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  let lastTs = 0;
+  let missionCheckAccum = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    // Smooth camera zoom
+    state.cam.zoom += (state.cam.targetZoom - state.cam.zoom) * Math.min(1, rawDt * 12);
+
+    // Smooth follow camera
+    if (state.followId) {
+      const fb = state.bodies.find(b => b.id === state.followId);
+      if (fb) {
+        state.cam.x += (fb.x - state.cam.x) * Math.min(1, rawDt * 10);
+        state.cam.y += (fb.y - state.cam.y) * Math.min(1, rawDt * 10);
+      } else {
+        state.followId = null;
+      }
+    }
+
+    state.time += rawDt;
+    if (!state.paused) {
+      const simDt = rawDt * SPEEDS[state.speedIdx];
+      stepPhysics(simDt);
+    }
+
+    missionCheckAccum += rawDt;
+    if (missionCheckAccum >= 0.35) {
+      missionCheckAccum = 0;
+      checkMissions();
+      if (state.selectedId) refreshInspectorLiveStats();
+    }
+
+    drawScene();
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     13. PRESETS & SAVE/LOAD UNIVERSES
+  ========================================================= */
+  function clearUniverse() {
+    state.bodies = [];
+    state.particles = [];
+    state.wormholeBeams = [];
+    state.transitQueue = [];
+    state.followId = null;
+    closeInspector();
+    state.cam.x = 0; state.cam.y = 0;
+  }
+
+  function loadJustTheSun() {
+    clearUniverse();
+    createBody('sun', 0, 0, 0, 0);
+    state.cam.targetZoom = Math.min(1, Math.min(W, H) / 760);
+    state.cam.zoom = state.cam.targetZoom;
+    updateHudCount();
+  }
+
+  function loadOurSolarSystem() {
+    clearUniverse();
+    const sun = createBody('sun', 0, 0, 0, 0);
+    const planets = [
+      ['mercury', 66], ['venus', 96], ['earth', 132], ['mars', 170],
+      ['jupiter', 255], ['saturn', 330], ['uranus', 398], ['neptune', 462],
+      ['pluto', 525]
+    ];
+    let earthBody = null;
+    planets.forEach(([id, dist], idx) => {
+      const angle = idx * 1.15 - 0.4;
+      const x = Math.cos(angle) * dist;
+      const y = Math.sin(angle) * dist;
+      const orb = computeAutoOrbitVelocity(x, y, CATALOG[id]);
+      const b = createBody(id, x, y, orb.vx, orb.vy);
+      if (id === 'earth') earthBody = b;
+    });
+
+    // Earth's Moon & ISS orbiting Earth!
+    if (earthBody) {
+      const mx = earthBody.x + 26, my = earthBody.y;
+      const mOrb = computeAutoOrbitVelocity(mx, my, CATALOG.moon);
+      createBody('moon', mx, my, mOrb.vx, mOrb.vy);
+
+      const ix = earthBody.x - 19, iy = earthBody.y + 4;
+      const iOrb = computeAutoOrbitVelocity(ix, iy, CATALOG.iss);
+      createBody('iss', ix, iy, iOrb.vx, iOrb.vy);
+    }
+
+    // Asteroid belt between Mars & Jupiter
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const dist = 204 + (Math.random() - 0.5) * 18;
+      const ax = Math.cos(a) * dist, ay = Math.sin(a) * dist;
+      const orb = computeAutoOrbitVelocity(ax, ay, CATALOG.asteroid);
+      createBody('asteroid', ax, ay, orb.vx, orb.vy, { r: 3.5 + Math.random() * 2.5 });
+    }
+
+    // Halley's Comet on a swooping elliptical orbit!
+    const cx = -340, cy = -180;
+    const cOrb = computeAutoOrbitVelocity(cx, cy, CATALOG.comet);
+    createBody('comet', cx, cy, cOrb.vx * 0.68, cOrb.vy * 0.68);
+
+    state.cam.targetZoom = Math.max(0.42, Math.min(0.88, Math.min(W, H) / 1140));
+    updateHudCount();
+    showToast('🪐 Loaded Our Solar System!');
+  }
+
+  function loadExoplanetSystem() {
+    clearUniverse();
+    createBody('red_dwarf', 0, 0, 0, 0);
+    const list = [
+      ['proxima_b', 74], ['trappist1e', 114], ['cancri55e', 156],
+      ['kepler186f', 202], ['kepler22b', 256], ['hd189733b', 322], ['j1407b', 410]
+    ];
+    list.forEach(([id, dist], i) => {
+      const a = i * 1.05;
+      const x = Math.cos(a) * dist, y = Math.sin(a) * dist;
+      const orb = computeAutoOrbitVelocity(x, y, CATALOG[id]);
+      createBody(id, x, y, orb.vx, orb.vy);
+    });
+    // Add James Webb Space Telescope watching!
+    const jx = -175, jy = 145;
+    const jOrb = computeAutoOrbitVelocity(jx, jy, CATALOG.jwst);
+    createBody('jwst', jx, jy, jOrb.vx, jOrb.vy);
+
+    state.cam.targetZoom = Math.max(0.48, Math.min(0.92, Math.min(W, H) / 960));
+    updateHudCount();
+    showToast('🔭 Loaded Exoplanet Discovery System!');
+  }
+
+  function loadWormholePlayground() {
+    clearUniverse();
+    createBody('sun', 0, 0, 0, 0);
+    [['earth', 120], ['mars', 165], ['saturn', 250]].forEach(([id, dist], i) => {
+      const a = i * 1.8;
+      const x = Math.cos(a) * dist, y = Math.sin(a) * dist;
+      const orb = computeAutoOrbitVelocity(x, y, CATALOG[id]);
+      createBody(id, x, y, orb.vx, orb.vy);
+    });
+    createBody('black_hole', -310, -40, 0, 0);
+    createBody('white_hole', 310, 40, 0, 0);
+    // Launch a comet right toward the black hole for instant action!
+    createBody('fire_comet', -195, -135, -72, 42);
+    createBody('comet', -205, 70, -68, -58);
+
+    state.cam.targetZoom = Math.max(0.5, Math.min(0.9, Math.min(W, H) / 860));
+    updateHudCount();
+    showToast('🌀 Wormhole active! Watch comets warp through!');
+  }
+
+  function getSavedUniverses() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(STORAGE_SAVES) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveCurrentUniverse() {
+    const inp = document.getElementById('saveNameInput');
+    const name = (inp.value || '').trim() || `My Universe #${getSavedUniverses().length + 1}`;
+    const saves = getSavedUniverses();
+    const snapshot = {
+      id: Date.now().toString(36),
+      name,
+      savedAt: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+      count: state.bodies.length,
+      cam: { x: state.cam.x, y: state.cam.y, zoom: state.cam.targetZoom },
+      bodies: state.bodies.map(b => ({
+        t: b.typeId, n: b.name, x: +b.x.toFixed(1), y: +b.y.toFixed(1),
+        vx: +b.vx.toFixed(2), vy: +b.vy.toFixed(2), r: +b.r.toFixed(1), m: +b.mass.toFixed(1)
+      }))
+    };
+    saves.unshift(snapshot);
+    if (saves.length > 12) saves.pop();
+    try { localStorage.setItem(STORAGE_SAVES, JSON.stringify(saves)); } catch (e) {}
+    inp.value = '';
+    renderSavedList();
+    showToast(`💾 Saved "${name}"!`);
+  }
+  function loadSavedUniverse(saveObj) {
+    clearUniverse();
+    for (const d of saveObj.bodies) {
+      createBody(d.t, d.x, d.y, d.vx, d.vy, { name: d.n, r: d.r, mass: d.m });
+    }
+    if (saveObj.cam) {
+      state.cam.x = saveObj.cam.x; state.cam.y = saveObj.cam.y;
+      state.cam.targetZoom = saveObj.cam.zoom || 0.85;
+    }
+    updateHudCount();
+    closeModals();
+    showToast(`🌌 Loaded "${saveObj.name}"!`);
+  }
+  function deleteSavedUniverse(saveId) {
+    const saves = getSavedUniverses().filter(s => s.id !== saveId);
+    try { localStorage.setItem(STORAGE_SAVES, JSON.stringify(saves)); } catch (e) {}
+    renderSavedList();
+  }
+
+  /* =========================================================
+     14. POINTER & CAMERA INTERACTIONS (Touch + Mouse)
+  ========================================================= */
+  function hitTestBody(wx, wy, isTouch = false) {
+    // Check from top-most / smallest first so satellites near planets are easy to tap!
+    const sorted = [...state.bodies].sort((a, b) => a.r - b.r);
+    const pad = isTouch ? 13 : 8;
+    const minTap = isTouch ? 26 : 18;
+    for (const b of sorted) {
+      const hitR = Math.max(b.r + pad / state.cam.zoom, minTap / state.cam.zoom);
+      if (Math.hypot(wx - b.x, wy - b.y) <= hitR) return b;
+    }
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    initAudio();
+    canvas.setPointerCapture(e.pointerId);
+    const isTouch = e.pointerType === 'touch';
+    if (isTouch) pointerState.hoverSx = -999;
+    pointerState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Two-finger pinch zoom & pan!
+    if (pointerState.pointers.size === 2) {
+      pointerState.active = false;
+      const pts = [...pointerState.pointers.values()];
+      pointerState.pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pointerState.pinchZoom = state.cam.targetZoom;
+      pointerState.camStartX = state.cam.x;
+      pointerState.camStartY = state.cam.y;
+      pointerState.startSx = (pts[0].x + pts[1].x) * 0.5;
+      pointerState.startSy = (pts[0].y + pts[1].y) * 0.5;
+      return;
+    }
+    if (pointerState.pointers.size > 2) return;
+
+    const isRightOrMid = e.button === 1 || e.button === 2;
+    const mode = (state.tool === 'pan' || isRightOrMid) ? 'pan' : 'place';
+    const wpt = screenToWorld(e.clientX, e.clientY);
+
+    pointerState.active = true;
+    pointerState.isTouch = isTouch;
+    pointerState.mode = mode;
+    pointerState.startSx = e.clientX;
+    pointerState.startSy = e.clientY;
+    pointerState.currSx = e.clientX;
+    pointerState.currSy = e.clientY;
+    pointerState.startWx = wpt.x;
+    pointerState.startWy = wpt.y;
+    pointerState.camStartX = state.cam.x;
+    pointerState.camStartY = state.cam.y;
+    pointerState.moved = false;
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'touch') {
+      pointerState.hoverSx = e.clientX;
+      pointerState.hoverSy = e.clientY;
+    }
+
+    if (pointerState.pointers.has(e.pointerId)) {
+      pointerState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Pinch zoom + two-finger pan
+    if (pointerState.pointers.size === 2) {
+      const pts = [...pointerState.pointers.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) * 0.5;
+      const midY = (pts[0].y + pts[1].y) * 0.5;
+      if (pointerState.pinchDist > 10) {
+        const scale = dist / pointerState.pinchDist;
+        state.cam.targetZoom = Math.max(0.22, Math.min(2.8, pointerState.pinchZoom * scale));
+      }
+      state.followId = null;
+      state.cam.x = pointerState.camStartX - (midX - pointerState.startSx) / state.cam.zoom;
+      state.cam.y = pointerState.camStartY - (midY - pointerState.startSy) / state.cam.zoom;
+      return;
+    }
+
+    if (!pointerState.active) return;
+    pointerState.currSx = e.clientX;
+    pointerState.currSy = e.clientY;
+    const moveDist = Math.hypot(e.clientX - pointerState.startSx, e.clientY - pointerState.startSy);
+    if (moveDist > (pointerState.isTouch ? 12 : 8)) pointerState.moved = true;
+
+    if (pointerState.mode === 'pan' && pointerState.moved) {
+      state.followId = null;
+      state.cam.x = pointerState.camStartX - (e.clientX - pointerState.startSx) / state.cam.zoom;
+      state.cam.y = pointerState.camStartY - (e.clientY - pointerState.startSy) / state.cam.zoom;
+    }
+  });
+
+  function finishPointer(e) {
+    pointerState.pointers.delete(e.pointerId);
+    if (e.pointerType === 'touch') pointerState.hoverSx = -999;
+    if (!pointerState.active) return;
+    pointerState.active = false;
+
+    const isTouch = pointerState.isTouch;
+    const slingMin = isTouch ? 24 : 14;
+    const dragDist = Math.hypot(pointerState.currSx - pointerState.startSx, pointerState.currSy - pointerState.startSy);
+    const w0 = { x: pointerState.startWx, y: pointerState.startWy };
+
+    if (pointerState.mode === 'pan') {
+      if (!pointerState.moved) {
+        const hit = hitTestBody(w0.x, w0.y, isTouch);
+        if (hit) selectBody(hit.id);
+        else closeInspector();
+      }
+      return;
+    }
+
+    // Place mode!
+    // If it was a quick tap directly on an existing body, inspect its Fun Fact card!
+    if (dragDist <= slingMin) {
+      const hit = hitTestBody(w0.x, w0.y, isTouch);
+      if (hit) {
+        selectBody(hit.id);
+        return;
+      }
+    }
+
+    const def = CATALOG[state.selectedItem];
+    if (!def) return;
+
+    if (def.kind === 'belt') {
+      spawnAsteroidBelt(w0.x, w0.y);
+      updateHudCount();
+      return;
+    }
+
+    let vx = 0, vy = 0;
+    const isSling = dragDist > slingMin;
+    if (isSling) {
+      const w1 = screenToWorld(pointerState.currSx, pointerState.currSy);
+      vx = (w1.x - w0.x) * 1.45;
+      vy = (w1.y - w0.y) * 1.45;
+    } else {
+      const orb = computeAutoOrbitVelocity(w0.x, w0.y, def);
+      vx = orb.vx;
+      vy = orb.vy;
+    }
+
+    const body = createBody(def.id, w0.x, w0.y, vx, vy);
+    if (body) {
+      spawnBurst(w0.x, w0.y, def.glow || def.atmo || def.color, 12, 70);
+      sfxPlace(def, isSling);
+      updateHudCount();
+      checkMissions();
+    }
+  }
+
+  canvas.addEventListener('pointerup', finishPointer);
+  canvas.addEventListener('pointercancel', finishPointer);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerleave', () => { pointerState.hoverSx = -999; });
+
+  // Mouse wheel zoom toward cursor
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    state.cam.targetZoom = Math.max(0.22, Math.min(2.8, state.cam.targetZoom * factor));
+  }, { passive: false });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+    else if (e.key === '+' || e.key === '=') zoomBy(1.25);
+    else if (e.key === '-' || e.key === '_') zoomBy(1 / 1.25);
+    else if (e.key === 'Escape') { closeModals(); closeInspector(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (state.selectedId) deleteSelectedBody();
+    }
+  });
+
+  /* =========================================================
+     15. UI BUILDERS & CONTROLS
+  ========================================================= */
+  const dockTabsEl = document.getElementById('dockTabs');
+  const paletteEl = document.getElementById('palette');
+  const hintTextEl = document.getElementById('hintText');
+  const bodyCountEl = document.getElementById('bodyCount');
+  const inspectorEl = document.getElementById('inspector');
+  const inspCanvas = document.getElementById('inspCanvas');
+
+  function updateHudCount() {
+    const n = state.bodies.length;
+    bodyCountEl.textContent = `${n} ${n === 1 ? 'body' : 'bodies'}`;
+  }
+
+  function updateHintBar() {
+    if (state.tool === 'pan') {
+      hintTextEl.innerHTML = '✋ <b>Move &amp; Inspect</b>: Drag to pan around space · Tap any object for its <b>Fun Fact</b>!';
+      canvas.classList.add('panning');
+    } else {
+      const def = CATALOG[state.selectedItem];
+      canvas.classList.remove('panning');
+      if (def.kind === 'belt') {
+        hintTextEl.innerHTML = '🪨 <b>Asteroid Belt</b>: Tap space to spawn a ring of 18 orbiting rocks!';
+      } else if (def.kind === 'satellite' || def.kind === 'moon') {
+        hintTextEl.innerHTML = `🛰️ <b>${def.name}</b>: Tap near a planet (or Sun) for auto-orbit · Tap any object for Fun Facts!`;
+      } else if (def.kind === 'black_hole' || def.kind === 'white_hole') {
+        hintTextEl.innerHTML = `🌀 <b>${def.name}</b>: Place a Black Hole + White Hole together to build a <b>Wormhole</b>!`;
+      } else {
+        hintTextEl.innerHTML = `✨ <b>${def.name}</b>: <b>Tap space</b> for auto-orbit · <b>Drag</b> to fling · Tap existing body for Fun Facts`;
+      }
+    }
+  }
+
+  function renderDock() {
+    dockTabsEl.innerHTML = '';
+
+    // Move / Inspect tool button first
+    const panBtn = document.createElement('button');
+    panBtn.className = 'tab tool-tab' + (state.tool === 'pan' ? ' active' : '');
+    panBtn.textContent = '✋ Move / Info';
+    panBtn.onclick = () => {
+      state.tool = state.tool === 'pan' ? 'place' : 'pan';
+      renderDock();
+      updateHintBar();
+    };
+    dockTabsEl.appendChild(panBtn);
+
+    for (const cat of CATEGORIES) {
+      const btn = document.createElement('button');
+      btn.className = 'tab' + (state.tool === 'place' && state.activeTab === cat.id ? ' active' : '');
+      btn.textContent = cat.label;
+      btn.setAttribute('role', 'tab');
+      btn.onclick = () => {
+        state.activeTab = cat.id;
+        state.tool = 'place';
+        // Select first item in category if current isn't in it
+        const items = Object.values(CATALOG).filter(d => d.cat === cat.id);
+        if (items.length && CATALOG[state.selectedItem].cat !== cat.id) {
+          state.selectedItem = items[0].id;
+        }
+        renderDock();
+        updateHintBar();
+      };
+      dockTabsEl.appendChild(btn);
+    }
+
+    // Palette items for active tab
+    paletteEl.innerHTML = '';
+    const items = Object.values(CATALOG).filter(d => d.cat === state.activeTab);
+    for (const def of items) {
+      const btn = document.createElement('button');
+      btn.className = 'item-btn' + (state.tool === 'place' && state.selectedItem === def.id ? ' selected' : '');
+      btn.title = `${def.name} — ${def.catLabel}`;
+      const ic = document.createElement('canvas');
+      ic.width = 76; ic.height = 76;
+      renderIconToCanvas(ic, def);
+      const lbl = document.createElement('span');
+      lbl.textContent = def.shortName || def.name;
+      btn.appendChild(ic);
+      btn.appendChild(lbl);
+      btn.onclick = () => {
+        state.tool = 'place';
+        state.selectedItem = def.id;
+        renderDock();
+        updateHintBar();
+      };
+      paletteEl.appendChild(btn);
+    }
+  }
+
+  /* --- Inspector Fun Fact Card --- */
+  function selectBody(id) {
+    const b = state.bodies.find(x => x.id === id);
+    if (!b) return;
+    state.selectedId = id;
+    const def = CATALOG[b.typeId];
+    document.getElementById('inspName').textContent = b.name;
+    document.getElementById('inspCat').textContent = def.catLabel;
+    document.getElementById('inspFact').textContent = def.fact;
+    document.getElementById('inspStat1Lbl').textContent = def.stat1Lbl || 'Type';
+    document.getElementById('inspStat1Val').textContent = def.stat1 || def.catLabel;
+    document.getElementById('inspErupt').hidden = b.kind !== 'white_hole';
+    renderIconToCanvas(inspCanvas, def);
+    refreshInspectorLiveStats();
+    inspectorEl.hidden = false;
+  }
+
+  function refreshInspectorLiveStats() {
+    const b = state.bodies.find(x => x.id === state.selectedId);
+    if (!b) return;
+    const sp = Math.hypot(b.vx, b.vy);
+    document.getElementById('inspStat2Lbl').textContent = 'Speed';
+    document.getElementById('inspStat2Val').textContent = `${Math.round(sp * 0.4)} km/s`;
+    document.getElementById('inspFollow').classList.toggle('on', state.followId === b.id);
+  }
+
+  function closeInspector() {
+    state.selectedId = null;
+    inspectorEl.hidden = true;
+  }
+
+  function deleteSelectedBody() {
+    if (!state.selectedId) return;
+    const b = state.bodies.find(x => x.id === state.selectedId);
+    if (b) {
+      spawnBurst(b.x, b.y, '#ff9ab0', 14, 80);
+      state.bodies = state.bodies.filter(x => x.id !== b.id);
+      if (state.followId === b.id) state.followId = null;
+    }
+    closeInspector();
+    updateHudCount();
+  }
+
+  document.getElementById('inspClose').onclick = closeInspector;
+  document.getElementById('inspDelete').onclick = deleteSelectedBody;
+  document.getElementById('inspFollow').onclick = () => {
+    if (!state.selectedId) return;
+    state.followId = state.followId === state.selectedId ? null : state.selectedId;
+    refreshInspectorLiveStats();
+  };
+  document.getElementById('inspBoost').onclick = () => {
+    const b = state.bodies.find(x => x.id === state.selectedId);
+    if (!b) return;
+    b.vx *= 1.25; b.vy *= 1.25;
+    spawnBurst(b.x, b.y, '#45e0ff', 10, 60);
+    playTone(440, 660, 0.14, 'triangle', 0.06);
+  };
+  document.getElementById('inspReverse').onclick = () => {
+    const b = state.bodies.find(x => x.id === state.selectedId);
+    if (!b) return;
+    b.vx = -b.vx; b.vy = -b.vy;
+    b.trail = [];
+    playTone(540, 360, 0.14, 'triangle', 0.06);
+  };
+  document.getElementById('inspErupt').onclick = () => {
+    const b = state.bodies.find(x => x.id === state.selectedId);
+    if (b && b.kind === 'white_hole') whiteHoleErupt(b, true);
+  };
+
+  /* --- Top & Side Controls --- */
+  function togglePause() {
+    state.paused = !state.paused;
+    document.getElementById('btnPlayPause').textContent = state.paused ? '▶️' : '⏸️';
+    document.getElementById('btnPlayPause').classList.toggle('active', state.paused);
+  }
+  function zoomBy(f) {
+    state.cam.targetZoom = Math.max(0.22, Math.min(2.8, state.cam.targetZoom * f));
+  }
+
+  document.getElementById('btnPlayPause').onclick = togglePause;
+  document.getElementById('btnSpeed').onclick = () => {
+    state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+    document.getElementById('speedLabel').textContent = SPEED_LABELS[state.speedIdx];
+  };
+  document.getElementById('btnZoomIn').onclick = () => zoomBy(1.28);
+  document.getElementById('btnZoomOut').onclick = () => zoomBy(1 / 1.28);
+  document.getElementById('btnCenter').onclick = () => {
+    state.followId = null;
+    const anchor = state.bodies.find(b => b.kind === 'star') || state.bodies[0];
+    state.cam.x = anchor ? anchor.x : 0;
+    state.cam.y = anchor ? anchor.y : 0;
+    state.cam.targetZoom = 0.85;
+  };
+  document.getElementById('btnTrails').onclick = (e) => {
+    state.showTrails = !state.showTrails;
+    e.currentTarget.classList.toggle('active', state.showTrails);
+  };
+  document.getElementById('btnLabels').onclick = (e) => {
+    state.showLabels = !state.showLabels;
+    e.currentTarget.classList.toggle('active', state.showLabels);
+  };
+  document.getElementById('btnSound').onclick = (e) => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    e.currentTarget.setAttribute('aria-pressed', String(muted));
+  };
+
+  /* --- Missions System --- */
+  const missionScoreEl = document.getElementById('missionScore');
+  const missionChipEl = document.getElementById('missionChip');
+  const missionChipTextEl = document.getElementById('missionChipText');
+  const missionChipProgEl = document.getElementById('missionChipProg');
+
+  function checkMissions() {
+    let newlyDone = null;
+    for (const m of MISSIONS) {
+      const res = m.check(state);
+      if (res.done && !state.completedMissions.has(m.id)) {
+        state.completedMissions.add(m.id);
+        newlyDone = m;
+      }
+    }
+    if (newlyDone) {
+      try { localStorage.setItem(STORAGE_MISSIONS, JSON.stringify([...state.completedMissions])); } catch (e) {}
+      sfxFanfare();
+      spawnCelebration();
+      showToast(`⭐ Mission Complete: ${newlyDone.title}!`);
+      // Auto-advance active mission tracker to next unfinished mission
+      const next = MISSIONS.find(m => !state.completedMissions.has(m.id));
+      state.activeMissionId = next ? next.id : null;
+    }
+    updateMissionUI();
+  }
+
+  function updateMissionUI() {
+    missionScoreEl.textContent = `${state.completedMissions.size}/${MISSIONS.length}`;
+    if (!state.activeMissionId || state.missionBannerHidden) {
+      missionChipEl.hidden = true;
+      return;
+    }
+    const m = MISSIONS.find(x => x.id === state.activeMissionId);
+    if (!m) { missionChipEl.hidden = true; return; }
+    const res = m.check(state);
+    missionChipEl.hidden = false;
+    missionChipTextEl.textContent = `${m.icon} ${m.title}`;
+    missionChipProgEl.textContent = `${res.cur}/${res.max}`;
+  }
+
+  function renderMissionsModal() {
+    const list = document.getElementById('missionList');
+    list.innerHTML = '';
+    for (const m of MISSIONS) {
+      const done = state.completedMissions.has(m.id);
+      const res = m.check(state);
+      const isAct = state.activeMissionId === m.id && !done;
+      const card = document.createElement('div');
+      card.className = 'm-card' + (done ? ' done' : isAct ? ' active' : '');
+      card.innerHTML = `
+        <div class="m-ico">${done ? '⭐' : m.icon}</div>
+        <div class="m-body">
+          <b>${m.title}</b>
+          <span>${m.desc}</span>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      if (done) {
+        btn.textContent = 'Done ✓';
+        btn.disabled = true;
+      } else {
+        btn.className = 'go';
+        btn.textContent = isAct ? `Tracking (${res.cur}/${res.max})` : 'Track';
+        btn.onclick = () => {
+          state.activeMissionId = m.id;
+          state.missionBannerHidden = false;
+          updateMissionUI();
+          closeModals();
+        };
+      }
+      card.appendChild(btn);
+      list.appendChild(card);
+    }
+  }
+
+  /* --- Modals & Saved Universes List --- */
+  function closeModals() {
+    document.getElementById('missionsModal').hidden = true;
+    document.getElementById('universesModal').hidden = true;
+  }
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.onclick = () => { document.getElementById(b.dataset.close).hidden = true; };
+  });
+  ['missionsModal', 'universesModal'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('click', (e) => { if (e.target === el) el.hidden = true; });
+  });
+
+  document.getElementById('btnMissions').onclick = () => {
+    renderMissionsModal();
+    document.getElementById('missionsModal').hidden = false;
+  };
+  missionChipEl.onclick = (e) => {
+    if (e.target.id === 'missionChipClose') {
+      state.missionBannerHidden = true;
+      missionChipEl.hidden = true;
+      return;
+    }
+    renderMissionsModal();
+    document.getElementById('missionsModal').hidden = false;
+  };
+
+  function renderSavedList() {
+    const list = document.getElementById('savedList');
+    const saves = getSavedUniverses();
+    list.innerHTML = '';
+    if (!saves.length) {
+      list.innerHTML = '<div class="empty-saves">No saved universes yet. Build something awesome and hit Save!</div>';
+      return;
+    }
+    for (const s of saves) {
+      const row = document.createElement('div');
+      row.className = 'saved-item';
+      const info = document.createElement('div');
+      info.innerHTML = `<b>${escapeHtml(s.name)}</b><small>${s.count} objects · Saved ${s.savedAt}</small>`;
+      const btns = document.createElement('div');
+      btns.className = 's-btns';
+      const loadBtn = document.createElement('button');
+      loadBtn.className = 's-load'; loadBtn.textContent = '▶ Load';
+      loadBtn.onclick = () => loadSavedUniverse(s);
+      const delBtn = document.createElement('button');
+      delBtn.className = 's-del'; delBtn.textContent = '🗑️';
+      delBtn.onclick = () => deleteSavedUniverse(s.id);
+      btns.appendChild(loadBtn); btns.appendChild(delBtn);
+      row.appendChild(info); row.appendChild(btns);
+      list.appendChild(row);
+    }
+  }
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  document.getElementById('btnUniverses').onclick = () => {
+    renderSavedList();
+    document.getElementById('universesModal').hidden = false;
+  };
+  document.getElementById('btnSaveUniverse').onclick = saveCurrentUniverse;
+  document.getElementById('presetSun').onclick = () => { loadJustTheSun(); closeModals(); showToast('☀️ Fresh universe! Starting with The Sun.'); };
+  document.getElementById('presetSolar').onclick = () => { loadOurSolarSystem(); closeModals(); };
+  document.getElementById('presetTrappist').onclick = () => { loadExoplanetSystem(); closeModals(); };
+  document.getElementById('presetWormhole').onclick = () => { loadWormholePlayground(); closeModals(); };
+
+  /* --- Toast Helper --- */
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  /* =========================================================
+     16. BOOTSTRAP: START WITH THE SUN!
+  ========================================================= */
+  renderDock();
+  updateHintBar();
+  loadJustTheSun();
+  updateMissionUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudoku Quest">
+<meta name="theme-color" content="#123524">
+<title>Sudoku Quest</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='18' fill='%232fb573'/%3E%3Crect x='16' y='16' width='64' height='64' rx='8' fill='%23fffdf3'/%3E%3Cpath d='M48 16v64M16 48h64' stroke='%23123524' stroke-width='5'/%3E%3Cg font-family='Arial' font-weight='bold' font-size='25' text-anchor='middle'%3E%3Ctext x='32' y='41' fill='%23e8553e'%3E1%3C/text%3E%3Ctext x='64' y='41' fill='%232b82f6'%3E2%3C/text%3E%3Ctext x='32' y='73' fill='%23a64ddb'%3E3%3C/text%3E%3Ctext x='64' y='73' fill='%23e08a00'%3E4%3C/text%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<script data-goatcounter="https://zayngames.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+:root{--bg:#123524;--bg2:#071610;--panel:#1c5038;--ink:#f4fff8;--muted:#b0dcc3;--gold:#ffd23a;--paper:#fffdf3;--dark:#173326;--font:"Baloo 2","Comic Sans MS",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg2)}
+body{margin:0;min-height:100vh;font-family:var(--font);color:var(--ink);background:radial-gradient(ellipse 120% 70% at 50% 0%,#28744f 0%,var(--bg) 55%,var(--bg2) 100%) no-repeat;
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
+  user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px;margin:0 auto 8px}
+.top a,.top button{color:var(--ink);text-decoration:none;font-weight:800;font-size:18px;background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:6px 14px}
+.stars{font-weight:800;font-size:18px;color:var(--gold)}
+.screen{max-width:760px;margin:0 auto;display:none;flex-direction:column;align-items:center;gap:12px}
+.screen.on{display:flex}
+h1{margin:4px 0 0;font-size:clamp(34px,9vw,54px);line-height:1;color:var(--gold);text-shadow:0 4px 0 rgba(0,0,0,.35);text-align:center}
+.sub{margin:0;color:var(--muted);font-size:19px;line-height:1.3;text-align:center}
+h2{margin:6px 0 0;font-size:22px;align-self:flex-start}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;width:100%}
+.choice{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel);color:var(--ink);border:3px solid transparent;border-radius:20px;padding:10px 8px;font-size:19px;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.choice .e{font-size:32px;line-height:1.15}
+.choice small{font-weight:600;color:var(--muted);font-size:14px}
+.choice.sel{border-color:var(--gold);background:#2a7552}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.big{font-size:24px;font-weight:800;padding:10px 34px;border:0;border-radius:999px;background:var(--gold);color:#2a1d00;box-shadow:0 6px 0 #a5800c}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #a5800c}
+.ghost{font-size:20px;font-weight:800;padding:8px 22px;border-radius:999px;border:3px solid rgba(255,255,255,.35);background:none;color:var(--ink)}
+/* game */
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:800;font-size:17px}
+.pill{background:rgba(255,255,255,.12);color:var(--ink);border:0;border-radius:999px;padding:5px 14px;font-weight:800;font-size:17px}
+#play{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+#board{display:grid;width:min(100%,500px,calc(100vh - 330px));min-width:min(100%,290px);aspect-ratio:1;background:var(--dark);border:4px solid var(--dark);border-radius:14px;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.35);flex:none}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border:0 solid var(--dark);border-right-width:1px;border-bottom-width:1px;background:var(--paper);color:#1668d8;font-weight:800;line-height:1;border-radius:0}
+.cell:focus-visible{outline:none}
+.cell.br{border-right-width:4px}.cell.bb{border-bottom-width:4px}
+.cell.er{border-right-width:0}.cell.eb{border-bottom-width:0}
+.cell.given{color:var(--dark);background:#efe9d3}
+.cell.peer{background:#dff3e6}.cell.given.peer{background:#cfe6d6}
+.cell.same{background:#ffe89a}
+.cell.sel{background:#ffd23a;box-shadow:inset 0 0 0 3px #d97a00}
+.cell.bad{background:#ffc4bc;color:#c62414}
+.cell.bad.sel{box-shadow:inset 0 0 0 3px #c62414}
+.cell.clash{animation:clash .5s ease-in-out 3}
+.cell.good{animation:good .35s ease-out}
+.cell.done{animation:done .6s ease-out}
+@keyframes clash{50%{background:#ff8a7a;transform:scale(1.12)}}
+@keyframes good{0%{transform:scale(.5)}70%{transform:scale(1.2)}}
+@keyframes done{40%{background:#8be8ae;transform:scale(1.08)}}
+.notes{position:absolute;inset:2px;display:grid;color:#5a6f64;font-weight:600;line-height:1}
+.notes span{display:flex;align-items:center;justify-content:center}
+#side{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(100%,500px)}
+.msg{min-height:52px;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1.25;font-weight:800;color:var(--gold);text-align:center}
+#pad{display:grid;gap:6px;width:100%}
+.key{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:58px;border:0;border-radius:14px;background:var(--paper);color:#1668d8;font-size:28px;font-weight:800;line-height:1.05;padding:4px 0;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.key small{font-size:12px;color:#5a6f64;font-weight:600}
+.key:active{transform:translateY(3px);box-shadow:none}
+.key.out{opacity:.3}
+.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pill.on{background:var(--gold);color:#2a1d00}
+@media (orientation:landscape) and (max-height:620px){
+  #game{max-width:1000px}
+  #play{flex-direction:row;justify-content:center;align-items:flex-start;gap:18px}
+  #board{width:min(56vw,calc(100vh - 120px));min-width:230px}
+  #side{width:min(40vw,400px)}
+}
+/* how to + win */
+.box{background:var(--panel);border-radius:26px;padding:20px;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.35);width:min(100%,480px)}
+.box p{font-size:20px;line-height:1.3;margin:8px 0}
+.box ol{text-align:left;font-size:19px;line-height:1.3;margin:12px 0;padding-left:28px}
+.box li{margin:8px 0}
+.mini{display:grid;grid-template-columns:repeat(4,46px);justify-content:center;margin:12px auto}
+.mini span{height:46px;display:flex;align-items:center;justify-content:center;background:var(--paper);color:var(--dark);font-weight:800;font-size:24px;border:1px solid var(--dark)}
+.mini span:nth-child(4n+2){border-right-width:4px}
+.mini span:nth-child(n+5):nth-child(-n+8){border-bottom-width:4px}
+.mini .q{background:var(--gold)}
+.mini .hl{background:#bfeccd}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){.cell.clash,.cell.good,.cell.done{animation:none}.cell.clash{background:#ff8a7a}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../" aria-label="Back to Zayn's Arcade">🏠 Arcade</a>
+  <span class="stars" id="starCount">⭐ 0</span>
+  <button id="soundBtn" aria-label="Sound on or off">🔊</button>
+</div>
+
+<section class="screen on" id="start">
+  <h1>🧩 Sudoku Quest</h1>
+  <p class="sub">Fill every square. No repeats in any row, column or box!</p>
+  <div class="row"><button class="big" id="resumeBtn" hidden>Keep playing ▶</button><button class="ghost" id="howBtn">🤔 How to play</button></div>
+  <h2>1. Pick a level</h2>
+  <div class="choices" id="levelChoices"></div>
+  <h2>2. Pick your pieces</h2>
+  <div class="choices" id="themeChoices"></div>
+  <button class="big" id="goBtn">New puzzle ▶</button>
+</section>
+
+<section class="screen" id="how">
+  <div class="box">
+    <h1 style="font-size:36px">How to play</h1>
+    <p>This is a small 4×4 puzzle. It uses 1, 2, 3 and 4.</p>
+    <div class="mini" aria-label="Example puzzle: the top row is 1, question mark, 3, 4">
+      <span class="hl">1</span><span class="q">?</span><span class="hl">3</span><span class="hl">4</span>
+      <span>3</span><span>4</span><span></span><span>2</span>
+      <span>2</span><span></span><span>4</span><span></span>
+      <span></span><span>3</span><span></span><span>1</span>
+    </div>
+    <p>The top row has <b>1</b>, <b>3</b> and <b>4</b>. What is missing? <b>2</b>! 🎉</p>
+    <ol>
+      <li>Every <b>row</b> ➡️ has each number once.</li>
+      <li>Every <b>column</b> ⬇️ has each number once.</li>
+      <li>Every <b>box</b> with thick lines ⬛ has each number once.</li>
+      <li>Tap a square, then tap a number.</li>
+      <li>Stuck? 💡 <b>Hint</b> shows you how to think.</li>
+    </ol>
+    <button class="big" id="howOk">Got it! 👍</button>
+  </div>
+</section>
+
+<section class="screen" id="game">
+  <div class="bar">
+    <span class="pill" id="levelLabel"></span>
+    <span class="pill">⏱️ <span id="time">0:00</span></span>
+    <button class="pill" id="backBtn">↩ Menu</button>
+  </div>
+  <div id="play">
+    <div id="board"></div>
+    <div id="side">
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div id="pad"></div>
+      <div class="tools">
+        <button class="pill" id="hintBtn">💡 Hint</button>
+        <button class="pill" id="eraseBtn">🧽 Erase</button>
+        <button class="pill" id="noteBtn" aria-pressed="false">✏️ Notes: off</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="win">
+  <div class="box">
+    <div style="font-size:68px;line-height:1">🏆</div>
+    <h1 style="font-size:38px">You solved it!</h1>
+    <p id="winText"></p>
+    <p id="winStars" style="font-size:40px;margin:4px 0"></p>
+    <p id="bestText" style="color:var(--muted)"></p>
+    <div class="row">
+      <button class="big" id="againBtn">Play again ▶</button>
+      <button class="ghost" id="menuBtn">Menu</button>
+    </div>
+  </div>
+</section>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ---------- Levels and pieces ---------- */
+// bh x bw = box height x width. clues = squares filled in at the start.
+// logic:true means every puzzle can be solved step by step with no guessing.
+const LEVELS={
+  tiny:{name:"Tiny",e:"🐣",note:"4×4 · start here",n:4,bh:2,bw:2,clues:8,logic:true},
+  small:{name:"Small",e:"🙂",note:"6×6",n:6,bh:2,bw:3,clues:18,logic:true},
+  big:{name:"Big",e:"😎",note:"9×9 · lots of clues",n:9,bh:3,bw:3,clues:43,logic:true},
+  tricky:{name:"Tricky",e:"🧠",note:"9×9 · fewer clues",n:9,bh:3,bw:3,clues:34,logic:true},
+  expert:{name:"Expert",e:"🤯",note:"9×9 · very hard!",n:9,bh:3,bw:3,clues:27,logic:false}
+};
+const THEMES={
+  numbers:{name:"Numbers",e:"🔢",s:["1","2","3","4","5","6","7","8","9"]},
+  animals:{name:"Animals",e:"🦁",s:["🦁","🐸","🐼","🐙","🦄","🐧","🦊","🐷","🐵"]},
+  space:{name:"Space",e:"🚀",s:["🚀","🌍","⭐","🌙","👽","☀️","🤖","🔥","🌈"]},
+  dinos:{name:"Dino World",e:"🦖",s:["🦖","🦕","🥚","🌋","🌴","🐾","💎","🍖","⚡"]},
+  food:{name:"Yummy Food",e:"🍕",s:["🍕","🍌","🍎","🍇","🥕","🍪","🍉","🧀","🌽"]}
+};
+
+/* ---------- Saved stuff ---------- */
+const KEY="sudoku-quest-v1";
+let save={stars:0,best:{},theme:"numbers",level:"tiny",sound:true,seenHow:false,game:null};
+try{ Object.assign(save,JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){}
+function store(){ try{ localStorage.setItem(KEY,JSON.stringify(save)); }catch(e){} }
+if(!THEMES[save.theme]) save.theme="numbers";
+if(!LEVELS[save.level]) save.level="tiny";
+if(save.game&&(!LEVELS[save.game.level]||!THEMES[save.game.theme])) save.game=null;
+
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+function showStars(){ $("starCount").textContent="⭐ "+save.stars; }
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id)); scrollTo(0,0); }
+
+/* ---------- Sound ---------- */
+let ac=null;
+function tone(freq,dur,when=0,type="sine",vol=.18){
+  if(!save.sound) return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sfx={
+  tick:()=>tone(660,.05,0,"triangle",.06),
+  good:()=>{tone(587,.1);tone(784,.16,.08);},
+  line:()=>[523,659,784].forEach((f,i)=>tone(f,.18,i*.09,"triangle",.16)),
+  miss:()=>tone(200,.18,0,"square",.05),
+  win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.25,i*.13,"triangle",.16))
+};
+function setSoundBtn(){ $("soundBtn").textContent=save.sound?"🔊":"🔇"; }
+$("soundBtn").onclick=()=>{ save.sound=!save.sound; store(); setSoundBtn(); };
+
+/* ---------- Sudoku brain ---------- */
+const UNITS={};
+// units: every row, column and box. peers: all squares that share one with square i.
+function shape(L){
+  const k=L.n+"_"+L.bh; if(UNITS[k]) return UNITS[k];
+  const n=L.n,units=[];
+  for(let r=0;r<n;r++) units.push({kind:"row",cells:Array.from({length:n},(_,c)=>r*n+c)});
+  for(let c=0;c<n;c++) units.push({kind:"column",cells:Array.from({length:n},(_,r)=>r*n+c)});
+  for(let br=0;br<n;br+=L.bh) for(let bc=0;bc<n;bc+=L.bw){
+    const cells=[]; for(let r=0;r<L.bh;r++) for(let c=0;c<L.bw;c++) cells.push((br+r)*n+bc+c);
+    units.push({kind:"box",cells});
+  }
+  const of=Array.from({length:n*n},(_,i)=>units.filter(u=>u.cells.includes(i)));
+  const peers=of.map((us,i)=>[...new Set(us.flatMap(u=>u.cells))].filter(x=>x!==i));
+  return UNITS[k]={n,units,of,peers};
+}
+function cands(S,g,i){ const used=new Set(S.peers[i].map(p=>g[p])); const out=[]; for(let v=1;v<=S.n;v++) if(!used.has(v)) out.push(v); return out; }
+// Counts solutions, stopping at `limit`. Always tries the square with the fewest choices first.
+function solve(S,g,limit,onSolved){
+  let best=-1,bc=null;
+  for(let i=0;i<g.length;i++) if(!g[i]){ const c=cands(S,g,i); if(!bc||c.length<bc.length){best=i;bc=c;if(c.length<2)break;} }
+  if(best<0){ if(onSolved) onSolved(g.slice()); return 1; }
+  let count=0;
+  for(const v of shuffle(bc)){ g[best]=v; count+=solve(S,g,limit-count,onSolved); g[best]=0; if(count>=limit) break; }
+  return count;
+}
+// The next move you can work out by thinking, with the reason.
+function nextStep(S,g){
+  for(const u of S.units){ const e=u.cells.filter(i=>!g[i]); if(e.length===1) return {i:e[0],v:cands(S,g,e[0])[0],why:"last",unit:u}; }
+  for(const kind of ["box","row","column"]) for(const u of S.units) if(u.kind===kind) for(let v=1;v<=S.n;v++){
+    if(u.cells.some(i=>g[i]===v)) continue;
+    const spots=u.cells.filter(i=>!g[i]&&!S.peers[i].some(p=>g[p]===v));
+    if(spots.length===1) return {i:spots[0],v,why:"only",unit:u};
+  }
+  for(let i=0;i<g.length;i++) if(!g[i]){ const c=cands(S,g,i); if(c.length===1) return {i,v:c[0],why:"fits"}; }
+  return null;
+}
+function logicSolves(S,g){ g=g.slice(); let s; while((s=nextStep(S,g))&&s.v) g[s.i]=s.v; return g.every(Boolean); }
+function makePuzzle(L){
+  const S=shape(L); let best=null;
+  for(let attempt=0;attempt<8;attempt++){
+    let sol; solve(S,Array(L.n*L.n).fill(0),1,g=>sol=g);
+    const g=sol.slice(); let left=g.length;
+    for(const i of shuffle([...g.keys()])){
+      if(left<=L.clues) break;
+      const keep=g[i]; g[i]=0;
+      if(L.logic?logicSolves(S,g):solve(S,g.slice(),2)===1) left--; else g[i]=keep;
+    }
+    if(!best||left<best.left) best={left,puzzle:g,solution:sol};
+    if(left<=L.clues) break;
+  }
+  return best;
+}
+
+/* ---------- Menu ---------- */
+function choices(el,items,key,note){
+  el.innerHTML="";
+  for(const [id,t] of Object.entries(items)){
+    const b=document.createElement("button"); b.className="choice"+(save[key]===id?" sel":""); b.setAttribute("aria-pressed",save[key]===id);
+    b.innerHTML=`<span class="e">${t.e}</span>${t.name}${note?`<small>${t.note}</small>`:""}`;
+    b.onclick=()=>{save[key]=id;store();menu();sfx.tick();}; el.appendChild(b);
+  }
+}
+function menu(){ choices($("levelChoices"),LEVELS,"level",true); choices($("themeChoices"),THEMES,"theme"); $("resumeBtn").hidden=!save.game; }
+function toMenu(){ pause(); menu(); show("start"); }
+$("goBtn").onclick=()=>{ if(!save.seenHow){ howNext=newGame; openHow(); } else newGame(); };
+$("resumeBtn").onclick=()=>{ openGame(); };
+$("backBtn").onclick=toMenu; $("menuBtn").onclick=toMenu; $("againBtn").onclick=newGame;
+let howNext=null;
+function openHow(){ show("how"); }
+$("howBtn").onclick=()=>{howNext=null;openHow();};
+$("howOk").onclick=()=>{ save.seenHow=true; store(); const f=howNext; howNext=null; f?f():toMenu(); };
+
+/* ---------- Game ---------- */
+let G=null,L=null,S=null,sym=null,sel=-1,noting=false,timerId=null,cellEls=[];
+function fmt(s){ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function pause(){ clearInterval(timerId); timerId=null; if(save.game) store(); }
+function tick(){ if(document.hidden||!G) return; G.secs++; $("time").textContent=fmt(G.secs); if(G.secs%5===0) store(); }
+function newGame(){
+  const p=makePuzzle(LEVELS[save.level]);
+  save.game={level:save.level,theme:save.theme,given:p.puzzle,sol:p.solution,cur:p.puzzle.slice(),notes:{},hints:0,oops:0,secs:0};
+  store(); openGame();
+}
+function openGame(){
+  G=save.game; L=LEVELS[G.level]; S=shape(L); sym=v=>THEMES[G.theme].s[v-1]; sel=-1; confEnd=0; setNoting(false);
+  const n=L.n,b=$("board"); b.innerHTML=""; b.style.gridTemplateColumns=b.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
+  cellEls=G.cur.map((_,i)=>{
+    const r=Math.floor(i/n),c=i%n,d=document.createElement("button"); d.dataset.i=i;
+    d.base="cell"+(c===n-1?" er":(c+1)%L.bw===0?" br":"")+(r===n-1?" eb":(r+1)%L.bh===0?" bb":"")+(G.given[i]?" given":"");
+    d.onclick=()=>pick(i); b.appendChild(d); return d;
+  });
+  const pad=$("pad"); pad.innerHTML=""; pad.style.gridTemplateColumns=`repeat(${n===9?5:n},1fr)`;
+  for(let v=1;v<=n;v++){ const k=document.createElement("button"); k.className="key"; k.id="key"+v; k.onclick=()=>put(v); pad.appendChild(k); }
+  $("levelLabel").textContent=L.e+" "+L.name; $("time").textContent=fmt(G.secs);
+  msg("Tap an empty square, then pick what goes there."); show("game"); draw();
+  clearInterval(timerId); timerId=setInterval(tick,1000);
+}
+function msg(t){ $("msg").textContent=t; }
+function setNoting(on){ noting=on; $("noteBtn").classList.toggle("on",on); $("noteBtn").setAttribute("aria-pressed",on); $("noteBtn").textContent="✏️ Notes: "+(on?"on":"off"); }
+function draw(){
+  const n=L.n,size=($("board").clientWidth||300)/n,peers=sel>=0?new Set(S.peers[sel]):new Set(),sv=sel>=0?G.cur[sel]:0;
+  cellEls.forEach((d,i)=>{
+    const v=G.cur[i],bad=v&&v!==G.sol[i];
+    d.className=d.base+(bad?" bad":"")+(i===sel?" sel":sv&&v===sv?" same":peers.has(i)?" peer":"");
+    d.style.fontSize=size*.6+"px";
+    d.setAttribute("aria-label",`Row ${Math.floor(i/n)+1}, column ${i%n+1}, ${v?sym(v):"empty"}${bad?", needs fixing":""}`);
+    const notes=G.notes[i];
+    if(v||!notes||!notes.length) d.textContent=v?sym(v):"";
+    else{
+      const cols=n===4?2:3; d.innerHTML=`<span class="notes" style="grid-template:repeat(${n/cols},1fr)/repeat(${cols},1fr);font-size:${size*(n===4?.32:.25)}px">${Array.from({length:n},(_,k)=>`<span>${notes.includes(k+1)?sym(k+1):""}</span>`).join("")}</span>`;
+    }
+  });
+  for(let v=1;v<=n;v++){
+    const left=n-G.cur.filter((x,i)=>x===v&&G.sol[i]===v).length,k=$("key"+v);
+    k.innerHTML=`${sym(v)}<small>${left?left+" left":"done ✓"}</small>`; k.classList.toggle("out",!left);
+  }
+}
+addEventListener("resize",()=>{ if(G&&$("game").classList.contains("on")) draw(); });
+function flash(ids,cls){ ids.forEach(i=>{const d=cellEls[i]; d.classList.remove(cls); void d.offsetWidth; d.classList.add(cls);}); }
+function pick(i){ sel=i; sfx.tick(); draw(); }
+function locked(i){ return G.given[i]||(G.cur[i]&&G.cur[i]===G.sol[i]); }
+
+function put(v){
+  if(!G) return;
+  if(sel<0){ msg("First tap an empty square 👆"); return; }
+  if(locked(sel)){ msg("That square is already right! Pick an empty one."); return; }
+  if(noting){
+    G.cur[sel]=0; const a=G.notes[sel]||[]; G.notes[sel]=a.includes(v)?a.filter(x=>x!==v):[...a,v].sort();
+    sfx.tick(); store(); draw(); return;
+  }
+  if(G.cur[sel]===v) return;
+  G.cur[sel]=v; delete G.notes[sel];
+  if(v!==G.sol[sel]){
+    G.oops++; sfx.miss(); store(); draw();
+    const u=S.of[sel].find(u=>u.cells.some(i=>i!==sel&&G.cur[i]===v));
+    if(u){ msg(`Oops! There is already a ${sym(v)} in this ${u.kind}. Try another one.`); flash(u.cells.filter(i=>i!==sel&&G.cur[i]===v),"clash"); }
+    else msg(`Good try! But ${sym(v)} belongs somewhere else. Look again 🔎`);
+    return;
+  }
+  placed(sel,v);
+}
+function placed(i,v){
+  for(const p of S.peers[i]) if(G.notes[p]) G.notes[p]=G.notes[p].filter(x=>x!==v);
+  store(); draw(); flash([i],"good");
+  const ok=j=>G.cur[j]===G.sol[j];
+  if(G.cur.every((_,j)=>ok(j))){ clearInterval(timerId); timerId=null; const g=G; setTimeout(()=>{ if(G===g) win(); },700); sfx.line(); return; }
+  const full=S.of[i].filter(u=>u.cells.every(ok));
+  if(full.length){ flash(full.flatMap(u=>u.cells),"done"); sfx.line(); msg(`You finished a ${full.map(u=>u.kind).join(" and a ")}! 🎉`); }
+  else{ sfx.good(); msg(["Yes! ✅","Great thinking! 🧠","You got it! ⭐","Nice one! 👏"][rnd(4)]); }
+}
+$("eraseBtn").onclick=()=>erase();
+function erase(){
+  if(sel<0||!G) return;
+  if(locked(sel)){ msg("That one is right, so it stays! 😊"); return; }
+  G.cur[sel]=0; delete G.notes[sel]; sfx.tick(); store(); draw(); msg("All clean! 🧽");
+}
+$("noteBtn").onclick=()=>{ setNoting(!noting); msg(noting?"Notes on: write little guesses in a square.":"Notes off: now you fill in real answers."); };
+
+// First hint tap shows WHERE to look and how to think. Tapping again on the same square fills it in.
+let hinted=-1;
+$("hintBtn").onclick=()=>{
+  if(!G) return;
+  const wrong=G.cur.findIndex((v,i)=>v&&v!==G.sol[i]);
+  if(wrong>=0){ sel=wrong; draw(); flash([wrong],"clash"); msg("Fix this red square first. Try something else here."); return; }
+  if(hinted>=0&&hinted===sel&&!G.cur[sel]&&hintGame===G){ const i=sel; hinted=-1; G.cur[i]=G.sol[i]; delete G.notes[i]; const v=G.sol[i]; placed(i,v); if(timerId) msg(`It was ${sym(v)}! Can you see why?`); return; }
+  let s=nextStep(S,G.cur),t;
+  if(!s){ const e=G.cur.map((v,i)=>v?-1:i).filter(i=>i>=0); if(!e.length) return; s={i:e[rnd(e.length)]}; t="This one is super tricky! Tap 💡 again and I will fill it in."; }
+  else if(s.why==="last") t=`Only one square is empty in this ${s.unit.kind}. What is missing?`;
+  else if(s.why==="only") t=`Look at this ${s.unit.kind}. Where can ${sym(s.v)} go? Only here!`;
+  else t="Check the row, column and box. Only one thing fits here!";
+  G.hints++; sel=hinted=s.i; hintGame=G; tone(880,.12); store(); draw(); msg("💡 "+t);
+};
+let hintGame=null;
+
+addEventListener("keydown",e=>{
+  if(!G||!$("game").classList.contains("on")||e.ctrlKey||e.metaKey||e.altKey) return;
+  const n=L.n,k=e.key;
+  if(/^[1-9]$/.test(k)&&+k<=n){ put(+k); e.preventDefault(); }
+  else if(k==="Backspace"||k==="Delete"||k==="0"){ erase(); e.preventDefault(); }
+  else if(k.startsWith("Arrow")){
+    let r=sel<0?0:Math.floor(sel/n),c=sel<0?0:sel%n;
+    if(sel>=0){ if(k==="ArrowUp") r=Math.max(0,r-1); if(k==="ArrowDown") r=Math.min(n-1,r+1); if(k==="ArrowLeft") c=Math.max(0,c-1); if(k==="ArrowRight") c=Math.min(n-1,c+1); }
+    pick(r*n+c); cellEls[sel].focus(); e.preventDefault();
+  }
+});
+
+function win(){
+  const help=G.hints+G.oops,earned=help<=2?3:help<=6?2:1; save.stars+=earned;
+  const prev=save.best[G.level],nb=!prev||G.secs<prev; if(nb) save.best[G.level]=G.secs;
+  $("winText").textContent=`${L.name} puzzle in ${fmt(G.secs)} · ${G.hints} hint${G.hints===1?"":"s"} · ${G.oops} oops`;
+  $("winStars").textContent="⭐".repeat(earned)+"☆".repeat(3-earned);
+  $("bestText").textContent=nb?(prev?"🎉 New best time!":"First time finishing this level!"):`Your best: ${fmt(prev)}`;
+  save.game=null; G=null; store(); showStars(); show("win"); sfx.win(); confetti();
+}
+
+/* ---------- Confetti ---------- */
+let confEnd=0;
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const COLORS=["#ff6b6b","#4dabf7","#51cf66","#ffa94d","#cc5de8","#fcc419"];
+  const cv=$("confetti"),x=cv.getContext("2d"); cv.width=innerWidth; cv.height=innerHeight;
+  const bits=Array.from({length:130},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,s:6+Math.random()*7,a:Math.random()*6,c:COLORS[rnd(6)]}));
+  confEnd=Date.now()+3200;
+  (function f(){
+    x.clearRect(0,0,cv.width,cv.height); if(Date.now()>=confEnd) return;
+    for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.a+=.15;x.save();x.translate(b.x,b.y);x.rotate(b.a);x.fillStyle=b.c;x.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);x.restore();}
+    requestAnimationFrame(f);
+  })();
+}
+
+setSoundBtn(); showStars(); menu();
+</script>
+</body>
+</html>

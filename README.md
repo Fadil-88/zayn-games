@@ -4,7 +4,7 @@ Browser games made by Zayn and Claude. Play them at **https://fadil-88.github.io
 
 | Game | Link | For |
 | --- | --- | --- |
-| Zayn's Solar System Builder | [/solar/](https://fadil-88.github.io/zayn-games/solar/) | Space sandbox & mini-missions: spinning 3D lit planets & stars, flyable rocket with passport stamps, supernovae & star life cycles, Life Zones, Gravity Grid, Space Book, wormholes, 7 presets & 16 missions |
+| Zayn's Solar System Builder | [/solar/](https://fadil-88.github.io/zayn-games/solar/) | Space sandbox & mini-games: spinning 3D lit planets & stars, flyable rocket with upgrades & Stardust, 2D Surface Rover, Slingshot Gravity Golf (8 holes), Asteroid Defense, supernovae, Life Zones, Space Book, wormholes & 20 missions |
 | Dino Chase | [/dino/](https://fadil-88.github.io/zayn-games/dino/) | First-person dino adventure, 8 worlds and two bosses |
 | Nebula Raiders | [/nebula/](https://fadil-88.github.io/zayn-games/nebula/) | Classic-style arcade space shooter |
 | Nebula Raiders 2 | [/nebula2/](https://fadil-88.github.io/zayn-games/nebula2/) | The sequel: drag to fly, auto-fire, power-ups, shields and a boss every 5th wave |

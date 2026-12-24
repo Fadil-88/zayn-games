@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="Party Arena: 40 pure 1-button mini-games for 1 to 4 players (Zayn, Zahra, Daddy & Human) with smart AI bots and Cup Tournaments. Part of Zayn's Arcade.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Party Arena">
+<meta name="theme-color" content="#f6efe2">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2096%2096%27%3E%3Crect%20width=%2796%27%20height=%2796%27%20rx=%2718%27%20fill=%27%23f6efe2%27/%3E%3Ccircle%20cx=%2728%27%20cy=%2730%27%20r=%2715%27%20fill=%27%23f59e0b%27%20stroke=%27%231d2433%27%20stroke-width=%274%27/%3E%3Ccircle%20cx=%2768%27%20cy=%2730%27%20r=%2715%27%20fill=%27%2310b981%27%20stroke=%27%231d2433%27%20stroke-width=%274%27/%3E%3Ccircle%20cx=%2728%27%20cy=%2768%27%20r=%2715%27%20fill=%27%23ef4444%27%20stroke=%27%231d2433%27%20stroke-width=%274%27/%3E%3Ccircle%20cx=%2768%27%20cy=%2768%27%20r=%2715%27%20fill=%27%232563eb%27%20stroke=%27%231d2433%27%20stroke-width=%274%27/%3E%3Cpath%20d=%27M36%2055L40%2041L48%2048L56%2041L60%2055Z%27%20fill=%27%23fbbf24%27%20stroke=%27%231d2433%27%20stroke-width=%273.5%27%20stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<title>Party Arena (40 Games · 1–4 Players) · Zayn's Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script data-goatcounter="https://zayngames.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+<div id="lobbyView">
+  <header class="lobby-header">
+    <div class="brand-group">
+      <a id="backToArcadeLink" class="back-arcade" href="../">← Arcade</a>
+      <div class="title-block">
+        <h1>Party Arena</h1>
+        <p>40 pure 1-button games · 1 to 4 players on one screen</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="lobbyFlipBtn" class="pill-btn" type="button" aria-pressed="false" title="Rotate top player buttons 180 degrees for opposite-side tablet play">🔄 Flip Top</button>
+      <button id="lobbySoundBtn" class="pill-btn" type="button" aria-pressed="false">🔊 Sound</button>
+    </div>
+  </header>
+
+  <section class="setup-bar" aria-label="Players and tournament setup">
+    <div>
+      <p class="section-label">Tap slot for Human · Bot · Off · Tap name pill for Zayn / Zahra / Daddy / Human</p>
+      <div id="playersGrid" class="players-grid"></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="difficulty-group">
+        <span class="difficulty-label">Bot level:</span>
+        <div class="segmented" role="group" aria-label="Bot difficulty">
+          <button id="diffEasyBtn" class="seg-btn" data-diff="easy" type="button">Easy</button>
+          <button id="diffNormalBtn" class="seg-btn active" data-diff="normal" type="button">Normal</button>
+          <button id="diffProBtn" class="seg-btn" data-diff="pro" type="button">Pro</button>
+        </div>
+      </div>
+
+      <div class="cup-actions">
+        <button id="startCup4Btn" class="cta-btn" type="button">🏆 4-Round Cup</button>
+        <button id="startCup8Btn" class="cta-btn cup-grand" type="button">👑 8-Round Mega Cup</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="trophy-bar" aria-label="Saved trophy cabinet">
+    <div id="trophyList" class="trophy-list"></div>
+    <button id="resetStatsBtn" class="reset-link" type="button">Reset trophies</button>
+  </section>
+
+  <main aria-label="Choose a mini-game for Quick Match">
+    <div class="filter-bar">
+      <div id="categoryBar" class="category-bar" role="tablist" aria-label="Game categories"></div>
+      <button id="surpriseBtn" class="surprise-btn" type="button">🎲 Surprise Me!</button>
+    </div>
+    <div id="gamesGrid" class="games-grid"></div>
+  </main>
+
+  <footer class="lobby-footer">
+    Keys: P1 <strong>Q</strong> (or Space solo) · P2 <strong>P</strong> (or Enter) · P3 <strong>Z</strong> · P4 <strong>M</strong> — or just tap your corner button!
+  </footer>
+</div>
+
+<div id="stageView" class="hidden" aria-label="Game stage">
+  <div class="stage-topbar">
+    <div class="stage-left">
+      <button id="stageBackBtn" class="icon-btn" type="button" title="Back to lobby" aria-label="Back to lobby">←</button>
+      <div class="stage-title-badge">
+        <span id="stageGameName">Party Arena</span>
+        <span id="stageCupBadge" class="cup-badge hidden">Round 1/4</span>
+      </div>
+    </div>
+    <div class="stage-right">
+      <button id="stageFlipBtn" class="icon-btn" type="button" aria-pressed="false" title="Flip top pads 180°" aria-label="Flip top player buttons">🔄</button>
+      <button id="stageSoundBtn" class="icon-btn" type="button" aria-pressed="false" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+      <button id="stagePauseBtn" class="icon-btn" type="button" title="Pause" aria-label="Pause game">⏸</button>
+    </div>
+  </div>
+
+  <div class="arena-shell">
+    <div class="canvas-frame">
+      <canvas id="gameCanvas" width="1200" height="720"></canvas>
+    </div>
+  </div>
+
+  <div id="padsLayer" class="pads-layer" aria-label="Player buttons"></div>
+</div>
+
+<div id="introOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="overlay-card intro-card">
+    <div id="introIcon" class="intro-icon"></div>
+    <h2 id="introTitle">Game Name</h2>
+    <p id="introRule" class="overlay-rule"></p>
+    <div id="introPlayers" class="intro-players-strip"></div>
+    <div id="countdownNum" class="countdown-num">3</div>
+  </div>
+</div>
+
+<div id="pauseOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+  <div class="overlay-card">
+    <h2 id="pauseTitle">Paused</h2>
+    <div class="overlay-actions">
+      <button id="resumeBtn" class="cta-btn" type="button">▶ Resume</button>
+      <button id="restartRoundBtn" class="cta-btn secondary" type="button">↻ Restart</button>
+      <button id="quitToLobbyBtn" class="cta-btn secondary" type="button">← Lobby</button>
+    </div>
+  </div>
+</div>
+
+<div id="resultOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="overlay-card">
+    <h2 id="resultTitle">Round Over!</h2>
+    <p id="resultSubtitle" class="overlay-rule"></p>
+    <div id="resultList" class="podium-list"></div>
+    <div id="resultActions" class="overlay-actions"></div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+<script>
+/* offline: save the arcade on this device */
+if ("serviceWorker" in navigator) {
+  addEventListener("load", function () {
+    navigator.serviceWorker.register("../sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

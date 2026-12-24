@@ -1,9 +1,31 @@
 // Zayn's Arcade offline helper (service worker).
 // First visit: saves every game on the device. Online: always loads the newest version (and saves it).
 // Offline: plays from the saved copy. When adding a new game, add its folder to GAMES below.
-const CACHE = "zayn-arcade-v8";
-const GAMES = ["solar", "dino", "nebula", "nebula2", "chess", "times", "spelling", "balloons", "nails", "flying", "wordsearch", "sudoku"];
-const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "spelling/words.js", ...GAMES.map(g => g + "/")];
+const CACHE = "zayn-arcade-v10";
+const GAMES = ["party", "solar", "dino", "nebula", "nebula2", "chess", "times", "spelling", "balloons", "nails", "flying", "wordsearch", "sudoku"];
+const PARTY_FILES = [
+  "party/styles.css",
+  "party/js/main.js",
+  "party/js/config.js",
+  "party/js/audio.js",
+  "party/js/controls.js",
+  "party/js/engine.js",
+  "party/js/games/index.js",
+  "party/js/games/tanks.js",
+  "party/js/games/sumo.js",
+  "party/js/games/racers.js",
+  "party/js/games/soccer.js",
+  "party/js/games/snake.js",
+  "party/js/games/bumpers.js",
+  "party/js/games/reflex.js",
+  "party/js/games/pack_action.js",
+  "party/js/games/pack_sports.js",
+  "party/js/games/pack_racing.js",
+  "party/js/games/pack_party.js",
+  "party/js/games/pack_skill.js",
+  "party/js/games/pack_tabletop.js"
+];
+const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "spelling/words.js", ...PARTY_FILES, ...GAMES.map(g => g + "/")];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {cache: "reload"})).catch(() => {})))).then(() => self.skipWaiting()));

@@ -32,11 +32,11 @@ export const PLAYERS = [
   },
   {
     id: 1,
-    name: "Blue",
+    name: "Green",
     label: "P2",
-    color: "#2563eb",
-    dark: "#1d4ed8",
-    soft: "#dbeafe",
+    color: "#10b981",
+    dark: "#047857",
+    soft: "#d1fae5",
     avatar: "🦋",
     corner: "pad-bottom-right",
     isTop: false,
@@ -58,11 +58,11 @@ export const PLAYERS = [
   },
   {
     id: 3,
-    name: "Green",
+    name: "Blue",
     label: "P4",
-    color: "#10b981",
-    dark: "#047857",
-    soft: "#d1fae5",
+    color: "#2563eb",
+    dark: "#1d4ed8",
+    soft: "#dbeafe",
     avatar: "🎮",
     corner: "pad-top-right",
     isTop: true,
@@ -73,8 +73,9 @@ export const PLAYERS = [
 
 export const CUP_POINTS = [3, 2, 1, 0];
 
-const SAVE_KEY = "zayn-party-v2";
-const LEGACY_SAVE_KEY = "zayn-party-v1";
+const SAVE_KEY = "zayn-party-v3";
+const LEGACY_V2_KEY = "zayn-party-v2";
+const LEGACY_V1_KEY = "zayn-party-v1";
 
 function emptyProfileMap() {
   return { Zayn: 0, Zahra: 0, Daddy: 0, Human: 0, Bots: 0 };
@@ -93,49 +94,88 @@ export const DEFAULT_SAVE = () => ({
 export function loadSave() {
   const base = DEFAULT_SAVE();
   try {
-    let raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) {
-      // Clean migration from v1 preferences if present
-      const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
-      if (legacyRaw) {
-        const legacy = JSON.parse(legacyRaw);
-        if (typeof legacy.muted === "boolean") base.muted = legacy.muted;
-        if (typeof legacy.tabletopFlip === "boolean") base.tabletopFlip = legacy.tabletopFlip;
-        if (["easy", "normal", "pro"].includes(legacy.botDifficulty)) {
-          base.botDifficulty = legacy.botDifficulty;
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.profileWins && typeof parsed.profileWins === "object") {
+        for (const k of PROFILE_KEYS) {
+          base.profileWins[k] = Math.max(0, Number(parsed.profileWins[k]) || 0);
         }
-        if (Array.isArray(legacy.slots) && legacy.slots.length === 4) {
-          const cleaned = legacy.slots.map((s) => (["human", "bot", "off"].includes(s) ? s : "bot"));
-          if (cleaned.filter((s) => s !== "off").length >= 2) base.slots = cleaned;
+      }
+      if (parsed.profileCups && typeof parsed.profileCups === "object") {
+        for (const k of PROFILE_KEYS) {
+          base.profileCups[k] = Math.max(0, Number(parsed.profileCups[k]) || 0);
         }
+      }
+      if (typeof parsed.muted === "boolean") base.muted = parsed.muted;
+      if (typeof parsed.tabletopFlip === "boolean") base.tabletopFlip = parsed.tabletopFlip;
+      if (["easy", "normal", "pro"].includes(parsed.botDifficulty)) {
+        base.botDifficulty = parsed.botDifficulty;
+      }
+      if (Array.isArray(parsed.slots) && parsed.slots.length === 4) {
+        const cleaned = parsed.slots.map((s) => (["human", "bot", "off"].includes(s) ? s : "bot"));
+        if (cleaned.filter((s) => s !== "off").length >= 2) {
+          base.slots = cleaned;
+        }
+      }
+      if (Array.isArray(parsed.names) && parsed.names.length === 4) {
+        const validNames = new Set(NAME_OPTIONS.map((o) => o.name));
+        base.names = parsed.names.map((n, i) => (validNames.has(n) ? n : DEFAULT_SAVE().names[i]));
       }
       return base;
     }
-    const parsed = JSON.parse(raw);
-    if (parsed.profileWins && typeof parsed.profileWins === "object") {
-      for (const k of PROFILE_KEYS) {
-        base.profileWins[k] = Math.max(0, Number(parsed.profileWins[k]) || 0);
+
+    const legacyV2Raw = localStorage.getItem(LEGACY_V2_KEY);
+    if (legacyV2Raw) {
+      const parsed = JSON.parse(legacyV2Raw);
+      if (parsed.profileWins && typeof parsed.profileWins === "object") {
+        for (const k of PROFILE_KEYS) {
+          base.profileWins[k] = Math.max(0, Number(parsed.profileWins[k]) || 0);
+        }
       }
-    }
-    if (parsed.profileCups && typeof parsed.profileCups === "object") {
-      for (const k of PROFILE_KEYS) {
-        base.profileCups[k] = Math.max(0, Number(parsed.profileCups[k]) || 0);
+      if (parsed.profileCups && typeof parsed.profileCups === "object") {
+        for (const k of PROFILE_KEYS) {
+          base.profileCups[k] = Math.max(0, Number(parsed.profileCups[k]) || 0);
+        }
       }
-    }
-    if (typeof parsed.muted === "boolean") base.muted = parsed.muted;
-    if (typeof parsed.tabletopFlip === "boolean") base.tabletopFlip = parsed.tabletopFlip;
-    if (["easy", "normal", "pro"].includes(parsed.botDifficulty)) {
-      base.botDifficulty = parsed.botDifficulty;
-    }
-    if (Array.isArray(parsed.slots) && parsed.slots.length === 4) {
-      const cleaned = parsed.slots.map((s) => (["human", "bot", "off"].includes(s) ? s : "bot"));
-      if (cleaned.filter((s) => s !== "off").length >= 2) {
-        base.slots = cleaned;
+      if (typeof parsed.muted === "boolean") base.muted = parsed.muted;
+      if (typeof parsed.tabletopFlip === "boolean") base.tabletopFlip = parsed.tabletopFlip;
+      if (["easy", "normal", "pro"].includes(parsed.botDifficulty)) {
+        base.botDifficulty = parsed.botDifficulty;
       }
+      if (Array.isArray(parsed.slots) && parsed.slots.length === 4) {
+        const cleaned = parsed.slots.map((s) => (["human", "bot", "off"].includes(s) ? s : "bot"));
+        if (cleaned.filter((s) => s !== "off").length >= 2) {
+          base.slots = cleaned;
+        }
+      }
+      if (Array.isArray(parsed.names) && parsed.names.length === 4) {
+        const validNames = new Set(NAME_OPTIONS.map((o) => o.name));
+        base.names = parsed.names.map((n, i) => (validNames.has(n) ? n : DEFAULT_SAVE().names[i]));
+      }
+      // If Zahra was placed on slot 3 to get the old top-right Green button, move her to bottom-right Green (slot 1).
+      if (base.slots[3] === "human" && base.names[3] === "Zahra") {
+        [base.slots[1], base.slots[3]] = [base.slots[3], base.slots[1]];
+        [base.names[1], base.names[3]] = [base.names[3], base.names[1]];
+        if (base.names[3] === "Zahra") base.names[3] = "Human";
+      }
+      saveState(base);
+      return base;
     }
-    if (Array.isArray(parsed.names) && parsed.names.length === 4) {
-      const validNames = new Set(NAME_OPTIONS.map((o) => o.name));
-      base.names = parsed.names.map((n, i) => (validNames.has(n) ? n : DEFAULT_SAVE().names[i]));
+
+    // Clean migration from v1 preferences if present
+    const legacyV1Raw = localStorage.getItem(LEGACY_V1_KEY);
+    if (legacyV1Raw) {
+      const legacy = JSON.parse(legacyV1Raw);
+      if (typeof legacy.muted === "boolean") base.muted = legacy.muted;
+      if (typeof legacy.tabletopFlip === "boolean") base.tabletopFlip = legacy.tabletopFlip;
+      if (["easy", "normal", "pro"].includes(legacy.botDifficulty)) {
+        base.botDifficulty = legacy.botDifficulty;
+      }
+      if (Array.isArray(legacy.slots) && legacy.slots.length === 4) {
+        const cleaned = legacy.slots.map((s) => (["human", "bot", "off"].includes(s) ? s : "bot"));
+        if (cleaned.filter((s) => s !== "off").length >= 2) base.slots = cleaned;
+      }
     }
   } catch {
     // Ignore storage errors and keep defaults.

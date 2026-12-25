@@ -1,0 +1,18 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor & temporary files
+*.swp
+*.swo
+*~
+*.bak
+*.tmp
+*.log
+
+# Tooling & local caches (repo stays zero-build static)
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/

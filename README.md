@@ -4,7 +4,7 @@ Browser games made by Zayn and Claude. Play them at **https://fadil-88.github.io
 
 | Game | Link | For |
 | --- | --- | --- |
-| Party Arena (1–4 Players) | [/party/](https://fadil-88.github.io/zayn-games/party/) | 40 pure 1-button party mini-games across Action, Sports, Racing, Party & Skill categories (Tanks, Sumo, Golf, Pinball, Gravity Run, Knife Throw, Racers, Soccer & more) with Zayn, Zahra, Daddy & Human profiles, AI bots & Cup Tournaments |
+| Party Arena (1–4 Players) | [/party/](https://fadil-88.github.io/zayn-games/party/) | 40 pure 1-button party mini-games across Action, Sports, Racing, Party & Skill categories (Tanks, Sumo, Golf, Pinball, Gravity Run, Knife Throw, Racers, Soccer & more) with big kid-friendly visuals, Zayn, Zahra, Daddy & Human profiles, AI bots, Cup Tournaments & Superheroes vs Villains Teams Mode (`2v2` or any combo) |
 | Zayn's Solar System Builder | [/solar/](https://fadil-88.github.io/zayn-games/solar/) | Space sandbox & mini-games: spinning 3D lit planets & stars, flyable rocket with upgrades & Stardust, 2D Surface Rover, Slingshot Gravity Golf (8 holes), Asteroid Defense, supernovae, Life Zones, Space Book, wormholes & 20 missions |
 | Dino Chase | [/dino/](https://fadil-88.github.io/zayn-games/dino/) | First-person dino adventure, 8 worlds and two bosses |
 | Nebula Raiders | [/nebula/](https://fadil-88.github.io/zayn-games/nebula/) | Classic-style arcade space shooter |
@@ -16,9 +16,14 @@ Browser games made by Zayn and Claude. Play them at **https://fadil-88.github.io
 | Sudoku Quest | [/sudoku/](https://fadil-88.github.io/zayn-games/sudoku/) | Sudoku from 4×4 to 9×9 in 5 levels, with numbers or pictures, hints that explain the thinking, notes, stars and best times |
 | Sky Flyers | [/flying/](https://fadil-88.github.io/zayn-games/flying/) | Flying game with two pilots: letters, numbers, shapes and words for Zahra; a jet shooter with 5 courses, bosses, jets and upgrades for Zayn |
 | Balloon Pop | [/balloons/](https://fadil-88.github.io/zayn-games/balloons/) | Tap-to-pop balloons for little ones |
+| Glow Nail Salon | [/nails/](https://fadil-88.github.io/zayn-games/nails/) | Letter-sound polish picker, gem counting, and nail decorating for little ones |
 
 Most games are a single self-contained `index.html` in their own folder, served by GitHub Pages from the `main` branch. Exceptions: Spelling Safari keeps its word list in `spelling/words.js` so a new school list can be swapped in without touching the game, and Party Arena uses modular ES modules under `party/js/` (shared engine, controls, audio, standalone flagship games, and category packs `pack_*.js`) with no build step.
 
 ## Offline play
 
 `sw.js` (a service worker) saves every game (including all Party Arena modules listed in `PARTY_FILES`) on the device the first time the arcade is opened online; after that the arcade works with no internet. When online it always loads the newest version from GitHub and saves it. The home page footer shows "✅ Saved on this device" once everything is stored. **When adding a new game, add its folder name to `GAMES` in `sw.js`** (and to the list in the home page's offline check) so it's saved for offline play too. `manifest.webmanifest` lets the arcade be added to a phone or tablet home screen as an app.
+
+## Maintainers & AI Assistants
+
+See **[AGENTS.md](AGENTS.md)** for the full architecture overview, kid-friendly design standards, 5-place checklist for adding a new game, Party Arena invariants, and git cleanliness house rules. (`CLAUDE.md` and `GEMINI.md` point directly to `AGENTS.md`.)

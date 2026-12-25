@@ -1,8 +1,8 @@
 // Zayn's Arcade offline helper (service worker).
 // First visit: saves every game on the device. Online: always loads the newest version (and saves it).
 // Offline: plays from the saved copy. When adding a new game, add its folder to GAMES below.
-const CACHE = "zayn-arcade-v12";
-const GAMES = ["party", "solar", "dino", "nebula", "nebula2", "chess", "times", "spelling", "balloons", "nails", "flying", "wordsearch", "sudoku"];
+const CACHE = "zayn-arcade-v13";
+const GAMES = ["party", "solar", "dino", "nebula", "nebula2", "chess", "times", "spelling", "balloons", "nails", "flying", "wordsearch", "sudoku", "reading"];
 const PARTY_FILES = [
   "party/styles.css",
   "party/js/main.js",
@@ -25,7 +25,7 @@ const PARTY_FILES = [
   "party/js/games/pack_skill.js",
   "party/js/games/pack_tabletop.js"
 ];
-const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "spelling/words.js", ...PARTY_FILES, ...GAMES.map(g => g + "/")];
+const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "spelling/words.js", "reading/words.js", ...PARTY_FILES, ...GAMES.map(g => g + "/")];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {cache: "reload"})).catch(() => {})))).then(() => self.skipWaiting()));

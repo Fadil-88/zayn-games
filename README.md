@@ -17,8 +17,9 @@ Browser games made by Zayn and Claude. Play them at **https://fadil-88.github.io
 | Sky Flyers | [/flying/](https://fadil-88.github.io/zayn-games/flying/) | Flying game with two pilots: letters, numbers, shapes and words for Zahra; a jet shooter with 5 courses, bosses, jets and upgrades for Zayn |
 | Balloon Pop | [/balloons/](https://fadil-88.github.io/zayn-games/balloons/) | Tap-to-pop balloons for little ones |
 | Glow Nail Salon | [/nails/](https://fadil-88.github.io/zayn-games/nails/) | Letter-sound polish picker, gem counting, and nail decorating for little ones |
+| Zahra's Reading Book | [/reading/](https://fadil-88.github.io/zayn-games/reading/) | Picture-to-word reading game from Zahra's book (Pages 5 &amp; 6): 3 similarity levels (easy to tricky), 2–5 choices, optional phonics hyphens, gentle no-fail encouragement, unicorn/dragon/seahorse stickers, and custom voice-recording slots |
 
-Most games are a single self-contained `index.html` in their own folder, served by GitHub Pages from the `main` branch. Exceptions: Spelling Safari keeps its word list in `spelling/words.js` so a new school list can be swapped in without touching the game, and Party Arena uses modular ES modules under `party/js/` (shared engine, controls, audio, standalone flagship games, and category packs `pack_*.js`) with no build step.
+Most games are a single self-contained `index.html` in their own folder, served by GitHub Pages from the `main` branch. Exceptions: Spelling Safari keeps its word list in `spelling/words.js` so a new school list can be swapped in without touching the game, Zahra's Reading Book keeps its extensible book sections, SVGs, and voice manifest in `reading/words.js`, and Party Arena uses modular ES modules under `party/js/` (shared engine, controls, audio, standalone flagship games, and category packs `pack_*.js`) with no build step.
 
 ## Offline play
 

@@ -10,13 +10,15 @@ import {
   roundRect,
   drawHudBadge,
   drawScorePills,
+  drawTeamScoreboard,
+  drawTeamAura,
 } from "../engine.js";
-import { DIFFICULTY_PARAMS } from "../config.js";
+import { DIFFICULTY_PARAMS, isSameTeam, countAliveTeams, getTeamMembers } from "../config.js";
 import { ButtonState } from "../controls.js";
 
 const WALL_PAD = 42;
-const TANK_R = 23;
-const BULLET_R = 6.5;
+const TANK_R = 28;
+const BULLET_R = 9;
 const BULLET_SPEED = 450;
 const TANK_SPEED = 205;
 const TURN_SPEED = 2.65;
@@ -81,8 +83,10 @@ export default {
   </svg>`,
 
   create(api) {
-    const { players, botDifficulty, sound, particles, shake, hitStop, floatText, controls, finish } = api;
+    const { players, teamMode, teams, botDifficulty, sound, particles, shake, hitStop, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
+    const heroPlayers = teamMode ? getTeamMembers(players, "heroes") : [];
+    const villainPlayers = teamMode ? getTeamMembers(players, "villains") : [];
 
     let round = 1;
     let roundTimer = 0;
@@ -98,6 +102,8 @@ export default {
 
     const roundWins = {};
     const kills = {};
+    const teamRoundWins = { heroes: 0, villains: 0 };
+    const teamKills = { heroes: 0, villains: 0 };
     players.forEach((p) => {
       roundWins[p.id] = 0;
       kills[p.id] = 0;
@@ -149,9 +155,9 @@ export default {
     function fireTank(t) {
       if (t.reload > 0) return;
       t.reload = t.tripleTimer > 0 ? 0.55 : 0.45;
-      t.recoil = 7;
+      t.recoil = 8;
       const spread = t.tripleTimer > 0 ? [-0.22, 0, 0.22] : [0];
-      const muzzleDist = TANK_R + 12;
+      const muzzleDist = TANK_R + 15;
       for (const da of spread) {
         const a = t.angle + da;
         bullets.push({
@@ -164,12 +170,12 @@ export default {
           color: t.color,
           bounces: 0,
           life: 6.5,
-          armTime: 0.14,
+          armTime: 0.16,
         });
       }
       particles.spark(
-        t.x + Math.cos(t.angle) * (TANK_R + 10),
-        t.y + Math.sin(t.angle) * (TANK_R + 10),
+        t.x + Math.cos(t.angle) * (TANK_R + 12),
+        t.y + Math.sin(t.angle) * (TANK_R + 12),
         "#fde047",
         6,
         180
@@ -182,22 +188,28 @@ export default {
       if (!t.alive) return;
       if (t.shield) {
         t.shield = false;
-        particles.ring(t.x, t.y, "#38bdf8", 56, 0.35, 6);
+        particles.ring(t.x, t.y, "#38bdf8", 64, 0.35, 6);
         particles.spark(t.x, t.y, "#bae6fd", 10, 240);
         sound.bounce();
-        floatText.add("SHIELD!", t.x, t.y - 26, "#38bdf8", 22, 0.7);
+        floatText.add("SHIELD!", t.x, t.y - 30, "#38bdf8", 24, 0.7);
         return;
       }
       t.alive = false;
       controls.setPadEliminated(t.id, true);
-      if (killerId !== null && killerId !== t.id) kills[killerId] = (kills[killerId] || 0) + 1;
-      particles.burst(t.x, t.y, t.color, 20, 290, 8, 0.65, 0);
-      particles.burst(t.x, t.y, "#fde047", 12, 220, 6, 0.45, 0);
-      particles.ring(t.x, t.y, "#f97316", 75, 0.42, 8);
+      if (killerId !== null && killerId !== t.id) {
+        const killer = tanks.find((x) => x.id === killerId);
+        if (!teamMode || !isSameTeam(killer, t)) {
+          kills[killerId] = (kills[killerId] || 0) + 1;
+          if (teamMode && killer?.team) teamKills[killer.team] = (teamKills[killer.team] || 0) + 1;
+        }
+      }
+      particles.burst(t.x, t.y, t.color, 20, 290, 9, 0.65, 0);
+      particles.burst(t.x, t.y, "#fde047", 12, 220, 7, 0.45, 0);
+      particles.ring(t.x, t.y, "#f97316", 84, 0.42, 8);
       shake(10, 0.25);
       hitStop(0.05);
       sound.explode();
-      floatText.add("BOOM!", t.x, t.y - 20, "#fde047", 30, 0.85);
+      floatText.add("BOOM!", t.x, t.y - 24, "#fde047", 34, 0.85);
     }
 
     function updateBot(idx, t, dt) {
@@ -212,6 +224,8 @@ export default {
       let dodge = false;
       for (const b of bullets) {
         if (b.owner === t.id && b.armTime > 0) continue;
+        const shooter = tanks.find((x) => x.id === b.owner);
+        if (teamMode && b.owner !== t.id && isSameTeam(shooter, t)) continue;
         const d = dist(b.x, b.y, t.x, t.y);
         if (d < diff.dodgeRange) {
           const toTankX = t.x - b.x;
@@ -229,6 +243,7 @@ export default {
       let bestDist = Infinity;
       for (const other of tanks) {
         if (other.id === t.id || !other.alive) continue;
+        if (teamMode && isSameTeam(t, other)) continue;
         const d = dist(t.x, t.y, other.x, other.y);
         if (d < bestDist) {
           bestDist = d;
@@ -241,48 +256,32 @@ export default {
         const targetAngle = Math.atan2(bestTarget.y - t.y, bestTarget.x - t.x);
         const ad = Math.abs(angleDiff(t.angle, targetAngle));
         if (ad < 0.14 + diff.aimSpread * 0.55) {
-          const clear = raycastRects(
-            t.x,
-            t.y,
-            Math.cos(t.angle),
-            Math.sin(t.angle),
-            bestDist,
-            walls
-          );
-          if (clear >= bestDist - 24) {
+          const clear = raycastRects(t.x, t.y, Math.cos(t.angle), Math.sin(t.angle), bestDist, walls);
+          if (clear >= bestDist - 28) {
             alignedShot = true;
           }
         }
       }
 
-      const forwardWall = raycastRects(
-        t.x,
-        t.y,
-        Math.cos(t.angle),
-        Math.sin(t.angle),
-        95,
-        walls
-      );
+      const forwardWall = raycastRects(t.x, t.y, Math.cos(t.angle), Math.sin(t.angle), 100, walls);
 
       let wantHold = false;
       if (alignedShot && botCooldowns[idx] <= 0 && Math.random() > diff.errorRate * 0.5) {
-        // Tap briefly to shoot!
         wantHold = !bst.held;
         botCooldowns[idx] = diff.reaction * (0.8 + Math.random() * 0.5);
-      } else if (dodge && forwardWall > 55) {
+      } else if (dodge && forwardWall > 60) {
         wantHold = true;
-      } else if (bestTarget && forwardWall > 80) {
+      } else if (bestTarget && forwardWall > 85) {
         const targetAngle = Math.atan2(bestTarget.y - t.y, bestTarget.x - t.x);
-        if (Math.abs(angleDiff(t.angle, targetAngle)) < 0.55 && bestDist > 180) {
+        if (Math.abs(angleDiff(t.angle, targetAngle)) < 0.55 && bestDist > 190) {
           wantHold = true;
         }
       }
 
-      // Opportunistically drive toward a nearby pickup if aligned
       for (const pk of pickups) {
         const pd = dist(t.x, t.y, pk.x, pk.y);
         const pa = Math.atan2(pk.y - t.y, pk.x - t.x);
-        if (pd < 240 && Math.abs(angleDiff(t.angle, pa)) < 0.35 && forwardWall > 55) {
+        if (pd < 240 && Math.abs(angleDiff(t.angle, pa)) < 0.35 && forwardWall > 60) {
           wantHold = true;
         }
       }
@@ -300,7 +299,21 @@ export default {
         tiebreak: kills[p.id],
         statText: `${roundWins[p.id]} win${roundWins[p.id] === 1 ? "" : "s"} · ${kills[p.id]} KO`,
       }));
-      finish(results);
+      const teamSummary = teamMode
+        ? {
+            heroes: {
+              score: teamRoundWins.heroes,
+              tiebreak: teamKills.heroes,
+              statText: `${teamRoundWins.heroes} win${teamRoundWins.heroes === 1 ? "" : "s"} · ${teamKills.heroes} KO`,
+            },
+            villains: {
+              score: teamRoundWins.villains,
+              tiebreak: teamKills.villains,
+              statText: `${teamRoundWins.villains} win${teamRoundWins.villains === 1 ? "" : "s"} · ${teamKills.villains} KO`,
+            },
+          }
+        : null;
+      finish(results, teamSummary);
     }
 
     return {
@@ -327,7 +340,6 @@ export default {
 
         roundTimer += dt;
 
-        // Spawn power-ups periodically
         pickupTimer -= dt;
         if (pickupTimer <= 0 && pickups.length < 2) {
           pickupTimer = 6.5;
@@ -335,17 +347,16 @@ export default {
             const px = 160 + Math.random() * (ARENA_W - 320);
             const py = 120 + Math.random() * (ARENA_H - 240);
             const blocked = walls.some(
-              (w) => px > w.x - 28 && px < w.x + w.w + 28 && py > w.y - 28 && py < w.y + w.h + 28
+              (w) => px > w.x - 32 && px < w.x + w.w + 32 && py > w.y - 32 && py < w.y + w.h + 32
             );
             if (!blocked) {
               const type = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
-              pickups.push({ x: px, y: py, r: 20, ...type, pulse: 0 });
+              pickups.push({ x: px, y: py, r: 25, ...type, pulse: 0 });
               break;
             }
           }
         }
 
-        // Update tanks
         tanks.forEach((t, idx) => {
           if (!t.alive) {
             controls.setPadProgress(t.id, 0);
@@ -362,12 +373,8 @@ export default {
           const reloadReady = t.reload <= 0 ? 1 : 1 - t.reload / 0.55;
           controls.setPadProgress(t.id, reloadReady, t.tripleTimer > 0 ? "#f97316" : "#ffffff");
 
-          if (inp.justPressed) {
-            fireTank(t);
-          }
-          if (inp.justReleased) {
-            t.spinDir *= -1;
-          }
+          if (inp.justPressed) fireTank(t);
+          if (inp.justReleased) t.spinDir *= -1;
 
           if (inp.held) {
             const spd = t.turboTimer > 0 ? TANK_SPEED * 1.48 : TANK_SPEED;
@@ -379,10 +386,10 @@ export default {
             if (t.trackTimer > 0.08) {
               t.trackTimer = 0;
               particles.trail(
-                t.x - Math.cos(t.angle) * 16,
-                t.y - Math.sin(t.angle) * 16,
+                t.x - Math.cos(t.angle) * 20,
+                t.y - Math.sin(t.angle) * 20,
                 "rgba(110,85,60,0.28)",
-                t.turboTimer > 0 ? 9 : 6,
+                t.turboTimer > 0 ? 10 : 7,
                 0.35
               );
             }
@@ -395,14 +402,12 @@ export default {
           for (const w of walls) resolveCircleRect(t, w, 0.1);
         });
 
-        // Tank vs Tank separation
         for (let i = 0; i < tanks.length; i++) {
           for (let j = i + 1; j < tanks.length; j++) {
             if (tanks[i].alive && tanks[j].alive) resolveCircleCircle(tanks[i], tanks[j], 0.3);
           }
         }
 
-        // Sudden death shrinking hazard zone
         if (roundTimer > 22) {
           const margin = clamp((roundTimer - 22) * 18, 0, 260);
           const left = WALL_PAD + margin;
@@ -411,13 +416,10 @@ export default {
           const bottom = ARENA_H - WALL_PAD - margin * 0.6;
           for (const t of tanks) {
             if (!t.alive) continue;
-            if (t.x < left || t.x > right || t.y < top || t.y > bottom) {
-              killTank(t, null);
-            }
+            if (t.x < left || t.x > right || t.y < top || t.y > bottom) killTank(t, null);
           }
         }
 
-        // Pickups
         for (let i = pickups.length - 1; i >= 0; i--) {
           const pk = pickups[i];
           pk.pulse += dt * 4;
@@ -427,15 +429,15 @@ export default {
             if (dist(t.x, t.y, pk.x, pk.y) < t.r + pk.r) {
               if (pk.kind === "triple") {
                 t.tripleTimer = 7;
-                floatText.add("3× SHOT!", pk.x, pk.y - 16, "#f97316", 24, 0.8);
+                floatText.add("3× SHOT!", pk.x, pk.y - 18, "#f97316", 26, 0.8);
               } else if (pk.kind === "shield") {
                 t.shield = true;
-                floatText.add("SHIELD!", pk.x, pk.y - 16, "#38bdf8", 24, 0.8);
+                floatText.add("SHIELD!", pk.x, pk.y - 18, "#38bdf8", 26, 0.8);
               } else {
                 t.turboTimer = 7;
-                floatText.add("TURBO!", pk.x, pk.y - 16, "#eab308", 24, 0.8);
+                floatText.add("TURBO!", pk.x, pk.y - 18, "#eab308", 26, 0.8);
               }
-              particles.ring(pk.x, pk.y, pk.color, 46, 0.32, 5);
+              particles.ring(pk.x, pk.y, pk.color, 54, 0.32, 6);
               sound.ding();
               taken = true;
               break;
@@ -444,7 +446,6 @@ export default {
           if (taken) pickups.splice(i, 1);
         }
 
-        // Bullets
         for (let i = bullets.length - 1; i >= 0; i--) {
           const b = bullets[i];
           b.life -= dt;
@@ -474,9 +475,11 @@ export default {
           }
 
           let removed = false;
+          const shooter = tanks.find((x) => x.id === b.owner);
           for (const t of tanks) {
             if (!t.alive) continue;
             if (b.owner === t.id && b.armTime > 0) continue;
+            if (teamMode && b.owner !== t.id && isSameTeam(shooter, t)) continue;
             if (dist(b.x, b.y, t.x, t.y) < b.r + t.r) {
               killTank(t, b.owner);
               removed = true;
@@ -486,28 +489,53 @@ export default {
           if (removed) bullets.splice(i, 1);
         }
 
-        // Check round end
-        const alive = tanks.filter((t) => t.alive);
-        if (alive.length <= 1 || roundTimer >= ROUND_LIMIT) {
-          if (alive.length === 1) {
-            const winner = alive[0];
-            roundWins[winner.id] += 1;
-            floatText.add(`${winner.avatar} ${winner.displayName || winner.name} Wins Round!`, ARENA_W / 2, ARENA_H / 2 - 20, winner.color, 44, 1.5);
-            particles.confetti(winner.x, winner.y, 28);
-            sound.lap();
-          } else {
-            floatText.add("Draw Round!", ARENA_W / 2, ARENA_H / 2 - 20, "#fde047", 42, 1.4);
+        if (teamMode) {
+          const aliveTeams = countAliveTeams(tanks);
+          if (aliveTeams.size <= 1 || roundTimer >= ROUND_LIMIT) {
+            let winTeam = null;
+            if (aliveTeams.size === 1) {
+              winTeam = Array.from(aliveTeams)[0];
+            } else if (aliveTeams.size > 1) {
+              const hAlive = tanks.filter((t) => t.alive && t.team === "heroes").length;
+              const vAlive = tanks.filter((t) => t.alive && t.team === "villains").length;
+              if (hAlive > vAlive) winTeam = "heroes";
+              else if (vAlive > hAlive) winTeam = "villains";
+            }
+            if (winTeam) {
+              teamRoundWins[winTeam] += 1;
+              tanks.filter((t) => t.team === winTeam).forEach((t) => {
+                roundWins[t.id] += 1;
+              });
+              const tm = teams[winTeam];
+              floatText.add(`${tm.icon} ${tm.name} Win Round!`, ARENA_W / 2, ARENA_H / 2 - 20, tm.bright, 42, 1.5);
+              particles.confetti(ARENA_W / 2, ARENA_H / 2, 32);
+              sound.lap();
+            } else {
+              floatText.add("Draw Round!", ARENA_W / 2, ARENA_H / 2 - 20, "#fde047", 42, 1.4);
+            }
+            roundEndDelay = 1.6;
           }
-          roundEndDelay = 1.6;
+        } else {
+          const alive = tanks.filter((t) => t.alive);
+          if (alive.length <= 1 || roundTimer >= ROUND_LIMIT) {
+            if (alive.length === 1) {
+              const winner = alive[0];
+              roundWins[winner.id] += 1;
+              floatText.add(`${winner.avatar} ${winner.displayName || winner.name} Wins Round!`, ARENA_W / 2, ARENA_H / 2 - 20, winner.color, 42, 1.5);
+              particles.confetti(winner.x, winner.y, 28);
+              sound.lap();
+            } else {
+              floatText.add("Draw Round!", ARENA_W / 2, ARENA_H / 2 - 20, "#fde047", 42, 1.4);
+            }
+            roundEndDelay = 1.6;
+          }
         }
       },
 
       render(ctx) {
-        // Warm sandy tabletop arena floor
         ctx.fillStyle = "#e8d5b5";
         ctx.fillRect(0, 0, ARENA_W, ARENA_H);
 
-        // Subtle tile pattern
         ctx.strokeStyle = "rgba(120, 88, 52, 0.09)";
         ctx.lineWidth = 2;
         for (let x = 0; x < ARENA_W; x += 60) {
@@ -523,7 +551,6 @@ export default {
           ctx.stroke();
         }
 
-        // Sudden death shrinking hazard zone
         if (roundTimer > 22) {
           const margin = clamp((roundTimer - 22) * 18, 0, 260);
           const left = WALL_PAD + margin;
@@ -536,13 +563,12 @@ export default {
           ctx.fillRect(0, top, left, bottom - top);
           ctx.fillRect(right, top, ARENA_W - right, bottom - top);
           ctx.strokeStyle = "#ef4444";
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 5;
           ctx.setLineDash([12, 8]);
           ctx.strokeRect(left, top, right - left, bottom - top);
           ctx.setLineDash([]);
         }
 
-        // Walls (3D wooden/stone blocks)
         for (const w of walls) {
           ctx.fillStyle = "rgba(62, 40, 20, 0.25)";
           ctx.fillRect(w.x + 4, w.y + 6, w.w, w.h);
@@ -554,7 +580,6 @@ export default {
           ctx.fill();
         }
 
-        // Pickups
         for (const pk of pickups) {
           const s = 1 + Math.sin(pk.pulse) * 0.08;
           ctx.save();
@@ -566,112 +591,111 @@ export default {
           ctx.fill();
           ctx.fillStyle = pk.color;
           ctx.strokeStyle = "#fff";
-          ctx.lineWidth = 3.5;
+          ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.arc(0, 0, pk.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = "#1d2433";
-          ctx.font = '800 18px "Baloo 2", sans-serif';
+          ctx.font = '800 24px "Baloo 2", sans-serif';
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(pk.label, 0, 1);
           ctx.restore();
         }
 
-        // Bullets
         for (const b of bullets) {
           ctx.save();
           ctx.fillStyle = b.color;
           ctx.strokeStyle = "#1d2433";
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = "#fff7d6";
           ctx.beginPath();
-          ctx.arc(b.x - 1.5, b.y - 1.5, b.r * 0.4, 0, Math.PI * 2);
+          ctx.arc(b.x - 2, b.y - 2, b.r * 0.38, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
-        // Tanks
         for (const t of tanks) {
           if (!t.alive) continue;
+          drawTeamAura(ctx, t.x, t.y, TANK_R + 2, t);
           ctx.save();
           ctx.translate(t.x, t.y);
 
-          // Dotted aim guide
           ctx.save();
           ctx.rotate(t.angle);
           ctx.strokeStyle = t.color;
-          ctx.globalAlpha = 0.32;
-          ctx.lineWidth = 3;
-          ctx.setLineDash([6, 8]);
+          ctx.globalAlpha = 0.36;
+          ctx.lineWidth = 4;
+          ctx.setLineDash([7, 8]);
           ctx.beginPath();
-          ctx.moveTo(TANK_R + 14, 0);
-          ctx.lineTo(TANK_R + 72, 0);
+          ctx.moveTo(TANK_R + 18, 0);
+          ctx.lineTo(TANK_R + 82, 0);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
 
-          // Ground shadow
           ctx.fillStyle = "rgba(0,0,0,0.22)";
           ctx.beginPath();
-          ctx.ellipse(3, 5, 24, 21, t.angle, 0, Math.PI * 2);
+          ctx.ellipse(3, 6, 30, 26, t.angle, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.rotate(t.angle);
-          // Treads
           ctx.fillStyle = "#2b303a";
-          roundRect(ctx, -21, -22, 42, 10, 4);
+          roundRect(ctx, -26, -27, 52, 12, 5);
           ctx.fill();
-          roundRect(ctx, -21, 12, 42, 10, 4);
+          roundRect(ctx, -26, 15, 52, 12, 5);
           ctx.fill();
-          // Hull
+
           ctx.fillStyle = t.color;
           ctx.strokeStyle = "#1d2433";
-          ctx.lineWidth = 3;
-          roundRect(ctx, -18, -15, 36, 30, 8);
+          ctx.lineWidth = 3.5;
+          roundRect(ctx, -22, -19, 44, 38, 9);
           ctx.fill();
           ctx.stroke();
-          // Barrel
+
           ctx.fillStyle = t.dark;
-          roundRect(ctx, 4 - t.recoil, -5, 26, 10, 4);
+          roundRect(ctx, 5 - t.recoil, -6, 32, 12, 4);
           ctx.fill();
           ctx.stroke();
-          // Turret dome
+
           ctx.fillStyle = "#fffdf8";
           ctx.beginPath();
-          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = t.color;
-          ctx.beginPath();
-          ctx.arc(0, 0, 5, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.font = "18px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(t.avatar, 0, 1);
           ctx.restore();
 
           if (t.shield) {
             ctx.save();
             ctx.strokeStyle = "#38bdf8";
-            ctx.lineWidth = 4;
+            ctx.lineWidth = 5;
             ctx.beginPath();
-            ctx.arc(t.x, t.y, TANK_R + 10, 0, Math.PI * 2);
+            ctx.arc(t.x, t.y, TANK_R + 12, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           }
         }
 
-        // HUD
-        drawScorePills(ctx, players, (p) => `★ ${roundWins[p.id]}`, 24);
+        if (teamMode) {
+          drawTeamScoreboard(ctx, `★ ${teamRoundWins.heroes}`, `★ ${teamRoundWins.villains}`, heroPlayers, villainPlayers, 30);
+        } else {
+          drawScorePills(ctx, players, (p) => `★ ${roundWins[p.id]}`, 30);
+        }
         drawHudBadge(
           ctx,
           roundTimer > 22 ? `Round ${round}/${TOTAL_ROUNDS} · SHRINK!` : `Round ${round}/${TOTAL_ROUNDS}`,
           ARENA_W / 2,
-          ARENA_H - 22,
-          roundTimer > 22 ? "#dc2626" : "rgba(29,36,51,0.78)"
+          ARENA_H - 28,
+          roundTimer > 22 ? "#dc2626" : "rgba(29,36,51,0.84)"
         );
       },
 

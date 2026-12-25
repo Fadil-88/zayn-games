@@ -8,13 +8,14 @@ import {
   roundRect,
   drawHudBadge,
   drawScorePills,
+  drawTeamAura,
 } from "../engine.js";
 import { DIFFICULTY_PARAMS } from "../config.js";
 import { ButtonState } from "../controls.js";
 
 const TOTAL_LAPS = 3;
 const MAX_TIME = 46;
-const CAR_R = 17;
+const CAR_R = 22;
 
 // Track waypoints (closed clockwise loops)
 const TRACKS = [
@@ -94,6 +95,7 @@ export default {
   controlHint: "Hold to turn/drift · Release to boost",
   accent: "#0284c7",
   category: "racing",
+  teamScoring: "placement",
   padLabel: "DRIFT",
   iconSvg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <rect x="8" y="18" width="48" height="28" rx="10" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="4"/>
@@ -429,42 +431,43 @@ export default {
 
         // Cars
         for (const c of cars) {
+          drawTeamAura(ctx, c.x, c.y, CAR_R + 2, c);
           ctx.save();
           ctx.translate(c.x, c.y);
           ctx.rotate(c.angle);
 
           // Shadow
           ctx.fillStyle = "rgba(0,0,0,0.32)";
-          ctx.fillRect(-19, -11, 38, 26);
+          ctx.fillRect(-24, -14, 48, 32);
 
           // Wheels
           ctx.fillStyle = "#111827";
-          ctx.fillRect(-15, -16, 11, 6);
-          ctx.fillRect(5, -16, 11, 6);
-          ctx.fillRect(-15, 10, 11, 6);
-          ctx.fillRect(5, 10, 11, 6);
+          ctx.fillRect(-19, -20, 14, 7);
+          ctx.fillRect(6, -20, 14, 7);
+          ctx.fillRect(-19, 13, 14, 7);
+          ctx.fillRect(6, 13, 14, 7);
 
           // Car chassis
           ctx.fillStyle = c.color;
           ctx.strokeStyle = "#1d2433";
-          ctx.lineWidth = 3;
-          roundRect(ctx, -20, -13, 40, 26, 8);
+          ctx.lineWidth = 3.5;
+          roundRect(ctx, -25, -16, 50, 32, 9);
           ctx.fill();
           ctx.stroke();
 
           // Windshield & stripe
           ctx.fillStyle = "#ffffff";
-          ctx.fillRect(-18, -3, 36, 6);
+          ctx.fillRect(-22, -4, 44, 8);
           ctx.fillStyle = "#bae6fd";
-          roundRect(ctx, 1, -9, 10, 18, 3);
+          roundRect(ctx, 2, -11, 12, 22, 4);
           ctx.fill();
 
           if (c.boostTimer > 0) {
             ctx.fillStyle = "#fde047";
             ctx.beginPath();
-            ctx.moveTo(-20, -6);
-            ctx.lineTo(-34 - Math.random() * 10, 0);
-            ctx.lineTo(-20, 6);
+            ctx.moveTo(-25, -8);
+            ctx.lineTo(-42 - Math.random() * 12, 0);
+            ctx.lineTo(-25, 8);
             ctx.closePath();
             ctx.fill();
           }
@@ -478,13 +481,13 @@ export default {
             const c = cars.find((x) => x.id === p.id);
             return c.finishedAt !== null ? `🏁 #${finishOrder.indexOf(p.id) + 1}` : `Lap ${c.lap}/${TOTAL_LAPS}`;
           },
-          24
+          30
         );
         drawHudBadge(
           ctx,
           `${track.name} · ${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`,
           ARENA_W / 2,
-          ARENA_H - 22
+          ARENA_H - 28
         );
       },
 

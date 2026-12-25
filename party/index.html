@@ -33,9 +33,26 @@
   </header>
 
   <section class="setup-bar" aria-label="Players and tournament setup">
+    <div class="mode-row">
+      <span class="mode-label">Game mode:</span>
+      <div class="segmented mode-segmented" role="group" aria-label="Game mode">
+        <button id="modeFfaBtn" class="seg-btn active" data-mode="ffa" type="button" aria-pressed="true">🎮 Free for All</button>
+        <button id="modeTeamsBtn" class="seg-btn" data-mode="teams" type="button" aria-pressed="false">🦸 vs 🦹 Teams</button>
+      </div>
+    </div>
+
     <div>
-      <p class="section-label">Tap slot for Human · Bot · Off · Tap name pill for Zayn / Zahra / Daddy / Human</p>
+      <p id="slotsHint" class="section-label">Tap card: Human · Bot · Off · Tap name to change player</p>
       <div id="playersGrid" class="players-grid"></div>
+    </div>
+
+    <div id="teamBar" class="team-bar hidden" aria-label="Team matchup setup">
+      <div id="teamMatchup" class="team-matchup"></div>
+      <div id="teamWarning" class="team-warning hidden" role="alert">⚠️ Both teams need at least 1 player!</div>
+      <div class="team-bar-actions">
+        <button id="teamSplitBtn" class="pill-btn team-action-btn" type="button">⚖️ Split Teams</button>
+        <button id="teamSwapBtn" class="pill-btn team-action-btn" type="button">🔄 Swap Sides</button>
+      </div>
     </div>
 
     <div class="controls-row">
@@ -79,6 +96,7 @@
       <button id="stageBackBtn" class="icon-btn" type="button" title="Back to lobby" aria-label="Back to lobby">←</button>
       <div class="stage-title-badge">
         <span id="stageGameName">Party Arena</span>
+        <span id="stageTeamBadge" class="team-stage-badge hidden">🦸 vs 🦹</span>
         <span id="stageCupBadge" class="cup-badge hidden">Round 1/4</span>
       </div>
     </div>

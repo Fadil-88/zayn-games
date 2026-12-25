@@ -74,6 +74,7 @@ export class InputManager {
     this.activeKeys = new Map(); // code -> playerIdx
     this.activeConfig = []; // array of { id, isBot }
     this.padEls = [];
+    this.padTeamEls = [];
     this.padAvatarEls = [];
     this.padNameEls = [];
     this.padRingEls = [];
@@ -111,6 +112,7 @@ export class InputManager {
           <circle class="pad-ring-fg" cx="50" cy="50" r="46"></circle>
         </svg>
         <div class="pad-face">
+          <span class="pad-team hidden" aria-hidden="true"></span>
           <span class="pad-avatar">${p.avatar}</span>
           <span class="pad-name">${p.label}</span>
           <span class="pad-action">TAP</span>
@@ -147,6 +149,7 @@ export class InputManager {
 
       this.padsLayer.appendChild(btn);
       this.padEls.push(btn);
+      this.padTeamEls.push(btn.querySelector(".pad-team"));
       this.padAvatarEls.push(btn.querySelector(".pad-avatar"));
       this.padNameEls.push(btn.querySelector(".pad-name"));
       this.padRingEls.push(btn.querySelector(".pad-ring-fg"));
@@ -231,16 +234,33 @@ export class InputManager {
     PLAYERS.forEach((p, idx) => {
       const entry = activePlayers.find((ap) => ap.id === idx);
       const el = this.padEls[idx];
+      const teamEl = this.padTeamEls[idx];
       if (!entry) {
         el.classList.add("inactive");
-        el.classList.remove("bot-pad", "eliminated", "pressed", "flash");
+        el.classList.remove("bot-pad", "eliminated", "pressed", "flash", "team-heroes", "team-villains");
+        if (teamEl) teamEl.classList.add("hidden");
         return;
       }
       el.classList.remove("inactive", "eliminated", "pressed", "flash");
       el.classList.toggle("bot-pad", entry.isBot);
+      el.classList.toggle("team-heroes", entry.team === "heroes");
+      el.classList.toggle("team-villains", entry.team === "villains");
+      if (teamEl) {
+        if (entry.teamMeta) {
+          teamEl.textContent = `${entry.teamMeta.icon} ${entry.teamMeta.shortName}`;
+          teamEl.classList.remove("hidden");
+        } else {
+          teamEl.textContent = "";
+          teamEl.classList.add("hidden");
+        }
+      }
       if (this.padAvatarEls[idx]) this.padAvatarEls[idx].textContent = entry.avatar || p.avatar;
       if (this.padNameEls[idx]) this.padNameEls[idx].textContent = entry.displayName || p.label;
       this.padActionEls[idx].textContent = entry.isBot ? "BOT" : actionLabel;
+      const keyDesc = entry.isBot ? "Bot" : p.keyLabel;
+      const displayName = entry.displayName || p.name;
+      const teamDesc = entry.teamMeta ? ` · ${entry.teamMeta.name}` : "";
+      el.setAttribute("aria-label", `${displayName}${teamDesc} button (${keyDesc})`);
       if (entry.isBot) {
         this.padKeyEls[idx].textContent = "AI";
       } else if (idx === 0 && humans.length === 1) {

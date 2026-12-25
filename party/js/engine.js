@@ -332,7 +332,7 @@ export class FloatingText {
     this.items.length = 0;
   }
 
-  add(text, x, y, color = "#ffffff", size = 30, life = 0.9) {
+  add(text, x, y, color = "#ffffff", size = 38, life = 0.9) {
     this.items.push({ text, x, y, color, size, life, maxLife: life });
   }
 
@@ -350,15 +350,16 @@ export class FloatingText {
       const t = 1 - f.life / f.maxLife;
       const alpha = t < 0.7 ? 1 : clamp((1 - t) / 0.3, 0, 1);
       const scale = t < 0.2 ? easeOutBack(t / 0.2) : 1;
+      const sz = Math.round(f.size * 1.22);
       ctx.save();
       ctx.translate(f.x, f.y);
       ctx.scale(scale, scale);
       ctx.globalAlpha = alpha;
-      ctx.font = `800 ${f.size}px "Baloo 2", system-ui, sans-serif`;
+      ctx.font = `800 ${sz}px "Baloo 2", system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.lineWidth = Math.max(4, f.size * 0.2);
-      ctx.strokeStyle = "rgba(29,36,51,0.85)";
+      ctx.lineWidth = Math.max(5, sz * 0.22);
+      ctx.strokeStyle = "rgba(29,36,51,0.88)";
       ctx.lineJoin = "round";
       ctx.strokeText(f.text, 0, 0);
       ctx.fillStyle = f.color;
@@ -403,49 +404,181 @@ export function drawStar(ctx, cx, cy, outerR, innerR, points = 5, fill = "#fbbf2
   ctx.restore();
 }
 
-export function drawHudBadge(ctx, text, x, y, bg = "rgba(29,36,51,0.78)", fg = "#ffffff") {
+export function drawHudBadge(ctx, text, x, y, bg = "rgba(29,36,51,0.84)", fg = "#ffffff") {
+  const cy = clamp(y, 28, ARENA_H - 28);
   ctx.save();
-  ctx.font = '800 22px "Baloo 2", system-ui, sans-serif';
+  ctx.font = '800 28px "Baloo 2", system-ui, sans-serif';
   const tw = ctx.measureText(text).width;
-  const w = tw + 28;
-  const h = 36;
-  roundRect(ctx, x - w / 2, y - h / 2, w, h, 18);
+  const w = tw + 38;
+  const h = 46;
+  roundRect(ctx, x - w / 2, cy - h / 2, w, h, 23);
   ctx.fillStyle = bg;
   ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.stroke();
   ctx.fillStyle = fg;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, x, y + 1);
+  ctx.fillText(text, x, cy + 1);
   ctx.restore();
 }
 
-export function drawScorePills(ctx, players, getText, y = 26) {
+export function drawScorePills(ctx, players, getText, y = 30) {
   const n = players.length;
-  const pillW = 188;
-  const gap = 12;
+  const pillW = n <= 2 ? 290 : n === 3 ? 270 : 258;
+  const pillH = 46;
+  const gap = 14;
+  const cy = Math.max(y, 29);
   const totalW = n * pillW + (n - 1) * gap;
   const startX = (ARENA_W - totalW) / 2;
   players.forEach((p, idx) => {
     const x = startX + idx * (pillW + gap);
+    const hasTeam = Boolean(p.team && p.teamMeta);
     ctx.save();
-    roundRect(ctx, x, y - 16, pillW, 34, 17);
-    ctx.fillStyle = "rgba(255,253,248,0.92)";
+    roundRect(ctx, x, cy - pillH / 2, pillW, pillH, pillH / 2);
+    ctx.fillStyle = "rgba(255,253,248,0.95)";
     ctx.fill();
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     ctx.strokeStyle = p.color;
     ctx.stroke();
 
-    ctx.font = '800 17px "Baloo 2", system-ui, sans-serif';
+    let nameX = x + 14;
+    if (hasTeam) {
+      const crestX = x + 22;
+      ctx.beginPath();
+      ctx.arc(crestX, cy, 16, 0, Math.PI * 2);
+      ctx.fillStyle = p.teamMeta.color;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = p.teamMeta.accent;
+      ctx.stroke();
+      ctx.font = "20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.teamMeta.icon, crestX, cy + 1);
+      nameX = x + 44;
+    }
+
+    ctx.font = '800 22px "Baloo 2", system-ui, sans-serif';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#1d2433";
-    ctx.fillText(`${p.avatar} ${p.displayName || p.label}`, x + 10, y + 2);
+    ctx.fillText(`${p.avatar} ${p.displayName || p.label}`, nameX, cy + 1);
 
     ctx.textAlign = "right";
     ctx.fillStyle = p.dark;
-    ctx.fillText(getText(p), x + pillW - 12, y + 2);
+    ctx.fillText(getText(p), x + pillW - 14, cy + 1);
     ctx.restore();
   });
+}
+
+export function drawTeamScoreboard(ctx, heroText, villainText, heroPlayers = [], villainPlayers = [], y = 30) {
+  const cy = Math.max(y, 30);
+  const pillW = 390;
+  const pillH = 48;
+  const vsR = 26;
+  const gap = 36;
+  const leftX = ARENA_W / 2 - gap / 2 - pillW;
+  const rightX = ARENA_W / 2 + gap / 2;
+
+  const heroAvs = heroPlayers.map((p) => p.avatar).join("");
+  const vilAvs = villainPlayers.map((p) => p.avatar).join("");
+
+  // Left: Superheroes
+  ctx.save();
+  roundRect(ctx, leftX, cy - pillH / 2, pillW, pillH, pillH / 2);
+  ctx.fillStyle = "#0284c7";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#facc15";
+  ctx.stroke();
+
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.font = '800 22px "Baloo 2", system-ui, sans-serif';
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(`🦸 Heroes ${heroAvs}`, leftX + 16, cy + 1);
+
+  ctx.textAlign = "right";
+  ctx.font = '800 28px "Baloo 2", system-ui, sans-serif';
+  ctx.fillStyle = "#fef08a";
+  ctx.fillText(String(heroText), leftX + pillW - 22, cy + 2);
+  ctx.restore();
+
+  // Right: Villains
+  ctx.save();
+  roundRect(ctx, rightX, cy - pillH / 2, pillW, pillH, pillH / 2);
+  ctx.fillStyle = "#9333ea";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#f43f5e";
+  ctx.stroke();
+
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.font = '800 28px "Baloo 2", system-ui, sans-serif';
+  ctx.fillStyle = "#fecdd3";
+  ctx.fillText(String(villainText), rightX + 22, cy + 2);
+
+  ctx.textAlign = "right";
+  ctx.font = '800 22px "Baloo 2", system-ui, sans-serif';
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(`${vilAvs} Villains 🦹`, rightX + pillW - 16, cy + 1);
+  ctx.restore();
+
+  // Center VS badge
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ARENA_W / 2, cy, vsR, 0, Math.PI * 2);
+  ctx.fillStyle = "#1d2433";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  ctx.font = '800 22px "Baloo 2", system-ui, sans-serif';
+  ctx.fillStyle = "#fde047";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("VS", ARENA_W / 2, cy + 1);
+  ctx.restore();
+}
+
+export function drawTeamAura(ctx, x, y, r, player) {
+  if (!player || !player.team || !player.teamMeta) return;
+  const tm = player.teamMeta;
+  ctx.save();
+  // Inner crisp accent ring
+  ctx.beginPath();
+  ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+  ctx.strokeStyle = player.team === "heroes" ? "#facc15" : "#581c87";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Outer dashed high-contrast team halo
+  ctx.beginPath();
+  ctx.arc(x, y, r + 9, 0, Math.PI * 2);
+  ctx.strokeStyle = tm.bright;
+  ctx.lineWidth = 5;
+  ctx.setLineDash([10, 6]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Team crest badge above entity
+  const bx = x;
+  const by = y - r - 18;
+  ctx.beginPath();
+  ctx.arc(bx, by, 13, 0, Math.PI * 2);
+  ctx.fillStyle = tm.color;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  ctx.font = "16px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(tm.icon, bx, by + 1);
+  ctx.restore();
 }
 
 export class StageEngine {

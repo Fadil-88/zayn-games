@@ -6,6 +6,7 @@ import {
   roundRect,
   drawHudBadge,
   drawScorePills,
+  drawTeamAura,
   drawStar,
 } from "../engine.js";
 import { DIFFICULTY_PARAMS } from "../config.js";
@@ -24,6 +25,7 @@ const gravrun = {
   controlHint: "Tap to flip gravity",
   accent: "#8b5cf6",
   category: "racing",
+  teamScoring: "placement",
   padLabel: "FLIP",
   iconSvg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <rect x="8" y="8" width="48" height="48" rx="12" fill="#1e1b4b"/>
@@ -126,14 +128,15 @@ const gravrun = {
             ctx.fillRect(o.x - o.w / 2, o.side === -1 ? lb.y0 : lb.y1 - oh, o.w, oh);
           }
           if (r.alive) {
-            ctx.fillStyle = r.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.arc(r.x, r.y, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            drawTeamAura(ctx, r.x, r.y, 24, r);
+            ctx.fillStyle = r.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(r.x, r.y, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.font = "25px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
             ctx.fillText(r.avatar, r.x, r.y + 1);
           }
         });
-        drawScorePills(ctx, players, (p) => { const r = runners.find((x) => x.id === p.id); return r.alive ? `${Math.round(r.score)}m` : "OUT"; }, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => { const r = runners.find((x) => x.id === p.id); return r.alive ? `${Math.round(r.score)}m` : "OUT"; }, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -150,6 +153,7 @@ const slotcars = {
   controlHint: "Hold to race · Release on turns",
   accent: "#ef4444",
   category: "racing",
+  teamScoring: "placement",
   padLabel: "GAS!",
   iconSvg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <rect x="8" y="16" width="48" height="32" rx="16" fill="none" stroke="#334155" stroke-width="8"/>
@@ -233,7 +237,7 @@ const slotcars = {
         players.forEach((p, idx) => {
           const rx = 435 - idx * 38;
           const ry = 235 - idx * 28;
-          ctx.strokeStyle = "#334155"; ctx.lineWidth = 30;
+          ctx.strokeStyle = "#334155"; ctx.lineWidth = 34;
           ctx.beginPath(); ctx.ellipse(CX, CY + 10, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.ellipse(CX, CY + 10, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
@@ -244,13 +248,14 @@ const slotcars = {
         });
         for (const c of cars) {
           const pos = posOnTrack(c.prog, c.lane);
+          drawTeamAura(ctx, pos.x, pos.y, 24, c);
           ctx.save(); ctx.translate(pos.x, pos.y); ctx.rotate(pos.a + (c.spinTimer > 0 ? elapsed * 18 : 0));
-          ctx.fillStyle = c.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-          roundRect(ctx, -18, -11, 36, 22, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = c.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5;
+          roundRect(ctx, -23, -14, 46, 28, 8); ctx.fill(); ctx.stroke();
           ctx.restore();
         }
-        drawScorePills(ctx, players, (p) => `Lap ${Math.min(LAPS, Math.floor(cars.find((x) => x.id === p.id).prog) + 1)}/${LAPS}`, 24);
-        drawHudBadge(ctx, `First to ${LAPS} Laps · ${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `Lap ${Math.min(LAPS, Math.floor(cars.find((x) => x.id === p.id).prog) + 1)}/${LAPS}`, 30);
+        drawHudBadge(ctx, `First to ${LAPS} Laps · ${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -267,6 +272,7 @@ const flappy = {
   controlHint: "Tap to flap",
   accent: "#38bdf8",
   category: "racing",
+  teamScoring: "placement",
   padLabel: "FLAP",
   iconSvg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <circle cx="30" cy="34" r="18" fill="#38bdf8" stroke="#0c4a6e" stroke-width="4"/>
@@ -356,17 +362,18 @@ const flappy = {
           ctx.strokeRect(pp.x, 0, pp.w, pp.gapY - pp.gapH / 2);
           ctx.fillRect(pp.x, pp.gapY + pp.gapH / 2, pp.w, ARENA_H - (pp.gapY + pp.gapH / 2));
           ctx.strokeRect(pp.x, pp.gapY + pp.gapH / 2, pp.w, ARENA_H - (pp.gapY + pp.gapH / 2));
-          drawStar(ctx, pp.x + pp.w / 2, pp.gapY, 12, 5, 5, "#fde047", "#92400e");
+          drawStar(ctx, pp.x + pp.w / 2, pp.gapY, 15, 6, 5, "#fde047", "#92400e");
         }
         for (const b of birds) {
           if (!b.alive) continue;
-          ctx.fillStyle = b.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(b.x, b.y, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          drawTeamAura(ctx, b.x, b.y, 22, b);
+          ctx.fillStyle = b.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(b.x, b.y, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.font = "24px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(b.avatar, b.x, b.y + 1);
         }
-        drawScorePills(ctx, players, (p) => `🐦 ${birds.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🐦 ${birds.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -476,20 +483,21 @@ const frog = {
           const ly = laneY(idx);
           for (const px of pads) {
             ctx.fillStyle = "#4ade80";
-            ctx.beginPath(); ctx.ellipse(px, ly, 56, 28, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(px, ly, 64, 32, 0, 0, Math.PI * 2); ctx.fill();
           }
           const jumpArc = f.hopping > 0 ? Math.sin((f.hopping / 0.34) * Math.PI) * 34 : 0;
-          ctx.fillStyle = f.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(f.x, ly - jumpArc, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          drawTeamAura(ctx, f.x, ly - jumpArc, 28, f);
+          ctx.fillStyle = f.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(f.x, ly - jumpArc, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.font = "28px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(f.avatar, f.x, ly - jumpArc + 1);
           if (f.charging) {
             ctx.fillStyle = "#fde047";
-            ctx.fillRect(f.x - 24, ly - 40, 48 * f.charge, 8);
+            ctx.fillRect(f.x - 28, ly - 48, 56 * f.charge, 10);
           }
         });
-        drawScorePills(ctx, players, (p) => `🐸 ${frogs.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🐸 ${frogs.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -611,13 +619,14 @@ const orbit = {
           ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.fill();
         }
         for (const s of ships) {
-          ctx.fillStyle = s.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(s.x, s.y, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          drawTeamAura(ctx, s.x, s.y, 22, s);
+          ctx.fillStyle = s.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(s.x, s.y, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.font = "22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(s.avatar, s.x, s.y + 1);
         }
-        drawScorePills(ctx, players, (p) => `🪐 ${ships.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🪐 ${ships.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };

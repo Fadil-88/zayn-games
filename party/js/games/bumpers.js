@@ -7,8 +7,10 @@ import {
   roundRect,
   drawHudBadge,
   drawScorePills,
+  drawTeamScoreboard,
+  drawTeamAura,
 } from "../engine.js";
-import { DIFFICULTY_PARAMS } from "../config.js";
+import { DIFFICULTY_PARAMS, isSameTeam, countAliveTeams, getTeamMembers } from "../config.js";
 import { ButtonState } from "../controls.js";
 
 const TL = 96;
@@ -17,8 +19,8 @@ const TT = 72;
 const TB = ARENA_H - 72;
 const CX = ARENA_W / 2;
 const CY = ARENA_H / 2;
-const PUCK_R = 25;
-const POCKET_R = 34;
+const PUCK_R = 32;
+const POCKET_R = 38;
 const MAX_LIVES = 3;
 const MAX_TIME = 60;
 
@@ -57,8 +59,10 @@ export default {
   </svg>`,
 
   create(api) {
-    const { players, botDifficulty, sound, particles, shake, hitStop, floatText, controls, finish } = api;
+    const { players, teamMode, teams, botDifficulty, sound, particles, shake, hitStop, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
+    const heroPlayers = teamMode ? getTeamMembers(players, "heroes") : [];
+    const villainPlayers = teamMode ? getTeamMembers(players, "villains") : [];
 
     let pucks = [];
     let coins = [];
@@ -85,7 +89,7 @@ export default {
       elapsed = 0;
       endDelay = 0;
       koOrder = 0;
-      coins = [{ x: CX, y: CY, r: 15, pulse: 0 }];
+      coins = [{ x: CX, y: CY, r: 20, pulse: 0 }];
       coinTimer = 5;
       botStates = players.map(() => new ButtonState());
       botChargeGoal = players.map(() => 0.65);
@@ -132,11 +136,11 @@ export default {
         return bst.snapshot();
       }
 
-      // Pick best target: rival or coin
       let target = null;
       let bestDist = Infinity;
       for (const other of pucks) {
         if (other.id === k.id || !other.alive) continue;
+        if (teamMode && isSameTeam(k, other)) continue;
         const d = dist(k.x, k.y, other.x, other.y);
         if (d < bestDist) {
           bestDist = d;
@@ -153,7 +157,6 @@ export default {
       const wantAng = Math.atan2(target.y - k.y, target.x - k.x);
       const ad = Math.abs(angleDiff(k.angle, wantAng));
       if (ad < 0.14 + diff.aimSpread * 0.75) {
-        // Don't aim directly into a pocket if empty
         botChargeGoal[idx] = 0.52 + Math.random() * 0.42 * diff.skill;
         bst.setHeld(true, dt);
       } else {
@@ -164,8 +167,8 @@ export default {
 
     function sinkPuck(k) {
       k.lives -= 1;
-      particles.ring(k.x, k.y, "#fde047", 52, 0.38, 6);
-      particles.burst(k.x, k.y, k.color, 14, 180, 6, 0.45);
+      particles.ring(k.x, k.y, "#fde047", 60, 0.38, 6);
+      particles.burst(k.x, k.y, k.color, 14, 180, 7, 0.45);
       sound.splash();
       shake(8, 0.2);
 
@@ -174,11 +177,15 @@ export default {
         koOrder += 1;
         k.koRank = koOrder;
         controls.setPadEliminated(k.id, true);
-        floatText.add("OUT!", k.x, k.y - 12, k.color, 30, 0.9);
+        floatText.add("OUT!", k.x, k.y - 16, k.color, 34, 0.9);
       } else {
-        floatText.add(`${k.lives}♥ left`, k.x, k.y - 12, "#fff", 24, 0.8);
+        floatText.add(`${k.lives}♥ left`, k.x, k.y - 16, "#fff", 28, 0.8);
         spawnPuck(k);
       }
+    }
+
+    function teamLives(teamId) {
+      return pucks.filter((k) => k.team === teamId).reduce((a, b) => a + Math.max(0, b.lives), 0);
     }
 
     return {
@@ -192,17 +199,33 @@ export default {
           endDelay -= dt;
           if (endDelay <= 0) {
             finished = true;
-            finish(
-              players.map((p) => {
-                const k = pucks.find((x) => x.id === p.id);
+            const results = players.map((p) => {
+              const k = pucks.find((x) => x.id === p.id);
+              return {
+                id: p.id,
+                score: k.lives * 100 + k.coins * 10 + (k.alive ? 50 : k.koRank),
+                tiebreak: k.coins,
+                statText: `${Math.max(0, k.lives)}♥ · ${k.coins}🪙`,
+              };
+            });
+            let teamSummary = null;
+            if (teamMode) {
+              const buildTeam = (teamId) => {
+                const ms = pucks.filter((k) => k.team === teamId);
+                const aliveCnt = ms.filter((k) => k.alive).length;
+                const lives = ms.reduce((acc, k) => acc + Math.max(0, k.lives), 0);
+                const cSum = ms.reduce((acc, k) => acc + k.coins, 0);
+                const avgLives = lives / Math.max(1, ms.length);
+                const avgCoins = cSum / Math.max(1, ms.length);
                 return {
-                  id: p.id,
-                  score: k.lives * 100 + k.coins * 10 + (k.alive ? 50 : k.koRank),
-                  tiebreak: k.coins,
-                  statText: `${Math.max(0, k.lives)}♥ · ${k.coins}🪙`,
+                  score: (aliveCnt > 0 ? 1000 : 0) + avgLives * 100 + avgCoins * 10,
+                  tiebreak: avgCoins,
+                  statText: `${lives}♥ · ${cSum}🪙${aliveCnt > 0 ? ` · ${aliveCnt} alive` : ""}`,
                 };
-              })
-            );
+              };
+              teamSummary = { heroes: buildTeam("heroes"), villains: buildTeam("villains") };
+            }
+            finish(results, teamSummary);
           }
           return;
         }
@@ -214,7 +237,7 @@ export default {
           coins.push({
             x: TL + 140 + Math.random() * (TR - TL - 280),
             y: TT + 110 + Math.random() * (TB - TT - 220),
-            r: 15,
+            r: 20,
             pulse: 0,
           });
         }
@@ -256,7 +279,6 @@ export default {
             controls.setPadProgress(k.id, readyToAim ? 0.2 : 0, "rgba(255,255,255,0.65)");
           }
 
-          // Felt table rolling friction
           const drag = Math.pow(0.968, dt * 60);
           k.vx *= drag;
           k.vy *= drag;
@@ -267,7 +289,6 @@ export default {
           k.x += k.vx * dt;
           k.y += k.vy * dt;
 
-          // Rail bounces
           if (k.x - k.r < TL) {
             k.x = TL + k.r;
             k.vx = Math.abs(k.vx) * 0.88;
@@ -289,19 +310,17 @@ export default {
             sound.bounce();
           }
 
-          // Coin pickups
           for (let i = coins.length - 1; i >= 0; i--) {
             if (dist(k.x, k.y, coins[i].x, coins[i].y) < k.r + coins[i].r) {
               k.coins += 1;
-              particles.ring(coins[i].x, coins[i].y, "#fbbf24", 40, 0.28, 4);
-              floatText.add("+1🪙", coins[i].x, coins[i].y - 12, "#fde047", 24, 0.7);
+              particles.ring(coins[i].x, coins[i].y, "#fbbf24", 46, 0.28, 4);
+              floatText.add("+1🪙", coins[i].x, coins[i].y - 14, "#fde047", 28, 0.7);
               sound.ding();
               coins.splice(i, 1);
             }
           }
         });
 
-        // Elastic billiard collisions
         for (let i = 0; i < pucks.length; i++) {
           for (let j = i + 1; j < pucks.length; j++) {
             const a = pucks[i];
@@ -309,10 +328,12 @@ export default {
             if (!a.alive || !b.alive) continue;
             const impact = resolveCircleCircle(a, b, 1.02);
             if (impact > 18) {
-              a.lastHitBy = b.id;
-              a.lastHitTime = 3;
-              b.lastHitBy = a.id;
-              b.lastHitTime = 3;
+              if (!teamMode || !isSameTeam(a, b)) {
+                a.lastHitBy = b.id;
+                a.lastHitTime = 3;
+                b.lastHitBy = a.id;
+                b.lastHitTime = 3;
+              }
               particles.spark((a.x + b.x) / 2, (a.y + b.y) / 2, "#fff", 8, 190);
               sound.bump(impact / 600);
               if (impact > 300) {
@@ -323,12 +344,11 @@ export default {
           }
         }
 
-        // Pocket rim suction & sink
         for (const k of pucks) {
           if (!k.alive || k.shield > 0) continue;
           for (const pk of POCKETS) {
             const d = dist(k.x, k.y, pk.x, pk.y);
-            if (d < POCKET_R + 20 && d > 1) {
+            if (d < POCKET_R + 22 && d > 1) {
               k.vx += ((pk.x - k.x) / d) * 260 * dt;
               k.vy += ((pk.y - k.y) / d) * 260 * dt;
             }
@@ -339,44 +359,55 @@ export default {
           }
         }
 
-        const alive = pucks.filter((k) => k.alive);
-        if (alive.length <= 1 || elapsed >= MAX_TIME) {
-          if (alive.length === 1) {
-            particles.confetti(alive[0].x, alive[0].y, 32);
-            floatText.add(`${alive[0].avatar} Wins!`, CX, CY, alive[0].color, 46, 1.3);
-            sound.lap();
-          } else {
-            floatText.add("Time Up!", CX, CY, "#fde047", 44, 1.2);
+        if (teamMode) {
+          const aliveTeams = countAliveTeams(pucks);
+          if (aliveTeams.size <= 1 || elapsed >= MAX_TIME) {
+            if (aliveTeams.size === 1) {
+              const winTeam = Array.from(aliveTeams)[0];
+              const tm = teams[winTeam];
+              particles.confetti(CX, CY, 34);
+              floatText.add(`${tm.icon} ${tm.name} Win!`, CX, CY, tm.bright, 44, 1.3);
+              sound.lap();
+            } else {
+              floatText.add("Time Up!", CX, CY, "#fde047", 44, 1.2);
+            }
+            endDelay = 1.4;
           }
-          endDelay = 1.4;
+        } else {
+          const alive = pucks.filter((k) => k.alive);
+          if (alive.length <= 1 || elapsed >= MAX_TIME) {
+            if (alive.length === 1) {
+              particles.confetti(alive[0].x, alive[0].y, 32);
+              floatText.add(`${alive[0].avatar} Wins!`, CX, CY, alive[0].color, 46, 1.3);
+              sound.lap();
+            } else {
+              floatText.add("Time Up!", CX, CY, "#fde047", 44, 1.2);
+            }
+            endDelay = 1.4;
+          }
         }
       },
 
       render(ctx) {
-        // Warm wooden frame surround
         ctx.fillStyle = "#5c371b";
         ctx.fillRect(0, 0, ARENA_W, ARENA_H);
 
-        // Rail trim
         roundRect(ctx, TL - 22, TT - 22, TR - TL + 44, TB - TT + 44, 24);
         ctx.fillStyle = "#8c5a32";
         ctx.fill();
 
-        // Rich teal pool felt
         const felt = ctx.createRadialGradient(CX, CY, 60, CX, CY, 620);
         felt.addColorStop(0, "#14b8a6");
         felt.addColorStop(1, "#0f766e");
         ctx.fillStyle = felt;
         ctx.fillRect(TL, TT, TR - TL, TB - TT);
 
-        // Felt markings
         ctx.strokeStyle = "rgba(255,255,255,0.22)";
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(CX, CY, 90, 0, Math.PI * 2);
         ctx.stroke();
 
-        // 6 glowing corner/side pockets
         for (const pk of POCKETS) {
           ctx.fillStyle = "#0b1120";
           ctx.strokeStyle = "#d97706";
@@ -387,7 +418,6 @@ export default {
           ctx.stroke();
         }
 
-        // Coins
         for (const c of coins) {
           const sc = 1 + Math.sin(c.pulse) * 0.1;
           ctx.save();
@@ -395,20 +425,19 @@ export default {
           ctx.scale(sc, sc);
           ctx.fillStyle = "#fbbf24";
           ctx.strokeStyle = "#92400e";
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
           ctx.arc(0, 0, c.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = "#fef3c7";
-          ctx.font = '800 15px "Baloo 2", sans-serif';
+          ctx.font = '800 20px "Baloo 2", sans-serif';
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText("★", 0, 1);
           ctx.restore();
         }
 
-        // Pucks & slingshot pullback lines
         for (const k of pucks) {
           if (!k.alive) continue;
           const speed = Math.hypot(k.vx, k.vy);
@@ -419,78 +448,82 @@ export default {
             ctx.translate(k.x, k.y);
             ctx.rotate(k.angle);
             if (k.charging) {
-              // Slingshot band pulled behind puck
-              const pull = 16 + k.charge * 58;
+              const pull = 18 + k.charge * 62;
               ctx.strokeStyle = "#fde047";
-              ctx.lineWidth = 5;
+              ctx.lineWidth = 6;
               ctx.beginPath();
               ctx.moveTo(-pull, 0);
-              ctx.lineTo(0, -18);
+              ctx.lineTo(0, -22);
               ctx.moveTo(-pull, 0);
-              ctx.lineTo(0, 18);
+              ctx.lineTo(0, 22);
               ctx.stroke();
             }
-            // Forward aim guide
-            const guideLen = k.charging ? k.r + 36 + k.charge * 88 : k.r + 38;
-            ctx.strokeStyle = k.charging ? "#fde047" : "rgba(255,255,255,0.68)";
-            ctx.lineWidth = k.charging ? 6 : 4;
+            const guideLen = k.charging ? k.r + 38 + k.charge * 92 : k.r + 42;
+            ctx.strokeStyle = k.charging ? "#fde047" : "rgba(255,255,255,0.72)";
+            ctx.lineWidth = k.charging ? 7 : 5;
             ctx.setLineDash([8, 7]);
             ctx.beginPath();
-            ctx.moveTo(k.r + 4, 0);
+            ctx.moveTo(k.r + 5, 0);
             ctx.lineTo(guideLen, 0);
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = k.charging ? "#fde047" : "#fff";
             ctx.beginPath();
-            ctx.moveTo(guideLen + 10, 0);
-            ctx.lineTo(guideLen - 6, -8);
-            ctx.lineTo(guideLen - 6, 8);
+            ctx.moveTo(guideLen + 12, 0);
+            ctx.lineTo(guideLen - 7, -10);
+            ctx.lineTo(guideLen - 7, 10);
             ctx.closePath();
             ctx.fill();
             ctx.restore();
           }
 
+          drawTeamAura(ctx, k.x, k.y, k.r, k);
+
           ctx.save();
           ctx.translate(k.x, k.y);
           ctx.fillStyle = "rgba(0,0,0,0.32)";
           ctx.beginPath();
-          ctx.arc(2, 5, k.r, 0, Math.PI * 2);
+          ctx.arc(2, 6, k.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = k.color;
           ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 4.5;
           ctx.beginPath();
           ctx.arc(0, 0, k.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
-          ctx.font = "22px sans-serif";
+          ctx.font = "30px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(k.avatar, 0, 1);
 
           if (k.shield > 0) {
             ctx.strokeStyle = "#bae6fd";
-            ctx.lineWidth = 4;
+            ctx.lineWidth = 5;
             ctx.setLineDash([7, 5]);
             ctx.beginPath();
-            ctx.arc(0, 0, k.r + 9, 0, Math.PI * 2);
+            ctx.arc(0, 0, k.r + 10, 0, Math.PI * 2);
             ctx.stroke();
             ctx.setLineDash([]);
           }
           ctx.restore();
         }
 
-        drawScorePills(
-          ctx,
-          players,
-          (p) => {
-            const k = pucks.find((x) => x.id === p.id);
-            return `${"♥".repeat(Math.max(0, k.lives))} ${k.coins > 0 ? `🪙${k.coins}` : ""}`.trim() || "OUT";
-          },
-          24
-        );
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        if (teamMode) {
+          drawTeamScoreboard(ctx, `♥ ${teamLives("heroes")}`, `♥ ${teamLives("villains")}`, heroPlayers, villainPlayers, 30);
+        } else {
+          drawScorePills(
+            ctx,
+            players,
+            (p) => {
+              const k = pucks.find((x) => x.id === p.id);
+              return `${"♥".repeat(Math.max(0, k.lives))} ${k.coins > 0 ? `🪙${k.coins}` : ""}`.trim() || "OUT";
+            },
+            30
+          );
+        }
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
 
       destroy() {},

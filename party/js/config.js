@@ -71,6 +71,49 @@ export const PLAYERS = [
   },
 ];
 
+export const TEAM_ORDER = ["heroes", "villains"];
+
+export const TEAMS = {
+  heroes: {
+    id: "heroes",
+    name: "Superheroes",
+    shortName: "Heroes",
+    icon: "🦸",
+    color: "#0284c7",
+    bright: "#38bdf8",
+    dark: "#075985",
+    soft: "#e0f2fe",
+    accent: "#facc15",
+  },
+  villains: {
+    id: "villains",
+    name: "Villains",
+    shortName: "Villains",
+    icon: "🦹",
+    color: "#9333ea",
+    bright: "#c084fc",
+    dark: "#581c87",
+    soft: "#f3e8ff",
+    accent: "#f43f5e",
+  },
+};
+
+export function isSameTeam(a, b) {
+  return Boolean(a && b && a.team && b.team && a.team === b.team);
+}
+
+export function countAliveTeams(entities) {
+  const alive = new Set();
+  for (const e of entities) {
+    if (e && e.alive && e.team) alive.add(e.team);
+  }
+  return alive;
+}
+
+export function getTeamMembers(players, teamId) {
+  return players.filter((p) => p && p.team === teamId);
+}
+
 export const CUP_POINTS = [3, 2, 1, 0];
 
 const SAVE_KEY = "zayn-party-v3";
@@ -81,14 +124,22 @@ function emptyProfileMap() {
   return { Zayn: 0, Zahra: 0, Daddy: 0, Human: 0, Bots: 0 };
 }
 
+function emptyTeamMap() {
+  return { heroes: 0, villains: 0 };
+}
+
 export const DEFAULT_SAVE = () => ({
   profileWins: emptyProfileMap(),
   profileCups: emptyProfileMap(),
+  teamWins: emptyTeamMap(),
+  teamCups: emptyTeamMap(),
   muted: false,
   tabletopFlip: false,
   botDifficulty: "normal",
   slots: ["human", "human", "bot", "bot"],
   names: ["Zayn", "Zahra", "Daddy", "Human"],
+  teamMode: false,
+  teams: ["heroes", "heroes", "villains", "villains"],
 });
 
 export function loadSave() {
@@ -107,6 +158,16 @@ export function loadSave() {
           base.profileCups[k] = Math.max(0, Number(parsed.profileCups[k]) || 0);
         }
       }
+      if (parsed.teamWins && typeof parsed.teamWins === "object") {
+        for (const k of TEAM_ORDER) {
+          base.teamWins[k] = Math.max(0, Number(parsed.teamWins[k]) || 0);
+        }
+      }
+      if (parsed.teamCups && typeof parsed.teamCups === "object") {
+        for (const k of TEAM_ORDER) {
+          base.teamCups[k] = Math.max(0, Number(parsed.teamCups[k]) || 0);
+        }
+      }
       if (typeof parsed.muted === "boolean") base.muted = parsed.muted;
       if (typeof parsed.tabletopFlip === "boolean") base.tabletopFlip = parsed.tabletopFlip;
       if (["easy", "normal", "pro"].includes(parsed.botDifficulty)) {
@@ -121,6 +182,10 @@ export function loadSave() {
       if (Array.isArray(parsed.names) && parsed.names.length === 4) {
         const validNames = new Set(NAME_OPTIONS.map((o) => o.name));
         base.names = parsed.names.map((n, i) => (validNames.has(n) ? n : DEFAULT_SAVE().names[i]));
+      }
+      if (typeof parsed.teamMode === "boolean") base.teamMode = parsed.teamMode;
+      if (Array.isArray(parsed.teams) && parsed.teams.length === 4) {
+        base.teams = parsed.teams.map((t, i) => (TEAM_ORDER.includes(t) ? t : DEFAULT_SAVE().teams[i]));
       }
       return base;
     }

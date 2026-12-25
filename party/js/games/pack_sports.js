@@ -9,8 +9,10 @@ import {
   roundRect,
   drawHudBadge,
   drawScorePills,
+  drawTeamScoreboard,
+  drawTeamAura,
 } from "../engine.js";
-import { DIFFICULTY_PARAMS } from "../config.js";
+import { DIFFICULTY_PARAMS, getTeamMembers } from "../config.js";
 import { ButtonState } from "../controls.js";
 
 const CX = ARENA_W / 2;
@@ -34,7 +36,7 @@ const golf = {
     <circle cx="44" cy="48" r="6" fill="#fff" stroke="#14532d" stroke-width="2.5"/>
   </svg>`,
   create(api) {
-    const { players, botDifficulty, sound, particles, floatText, controls, finish } = api;
+    const { players, teamMode, botDifficulty, sound, particles, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
     const HOLES = [
       { start: { x: 200, y: CY }, cup: { x: 990, y: CY }, walls: [{ x: 540, y: 210, w: 46, h: 280 }] },
@@ -58,8 +60,8 @@ const golf = {
         return {
           ...p,
           x: h.start.x,
-          y: h.start.y + (idx - (players.length - 1) / 2) * 32,
-          vx: 0, vy: 0, r: 13,
+          y: h.start.y + (idx - (players.length - 1) / 2) * 38,
+          vx: 0, vy: 0, r: 17,
           angle: 0, spinDir: idx % 2 === 0 ? 1 : -1,
           charging: false, charge: 0,
           strokes: 0, sunk: false,
@@ -127,11 +129,11 @@ const golf = {
           if (b.y + b.r > ARENA_H - 74) { b.y = ARENA_H - 74 - b.r; b.vy = -Math.abs(b.vy) * 0.85; sound.bounce(); }
           for (const w of h.walls) resolveCircleRect(b, w, 0.85);
 
-          if (dist(b.x, b.y, h.cup.x, h.cup.y) < 25) {
+          if (dist(b.x, b.y, h.cup.x, h.cup.y) < 30) {
             b.sunk = true;
             controls.setPadEliminated(b.id, true);
             particles.confetti(h.cup.x, h.cup.y, 18);
-            floatText.add(`${b.avatar} In ${b.strokes}!`, h.cup.x, h.cup.y - 24, b.color, 26, 1.0);
+            floatText.add(`${b.avatar} In ${b.strokes}!`, h.cup.x, h.cup.y - 26, b.color, 28, 1.0);
             sound.goal();
           }
         });
@@ -140,7 +142,26 @@ const golf = {
           balls.forEach((b) => { if (!b.sunk) totalStrokes[b.id] += 6; });
           if (holeIdx + 1 >= HOLES.length) {
             finished = true;
-            finish(players.map((p) => ({ id: p.id, score: -totalStrokes[p.id], tiebreak: 0, statText: `${totalStrokes[p.id]} strokes` })));
+            let teamSummary = null;
+            if (teamMode) {
+              const hs = getTeamMembers(players, "heroes");
+              const vs = getTeamMembers(players, "villains");
+              const equal = hs.length === vs.length;
+              const buildTeam = (ms) => {
+                const sum = ms.reduce((acc, p) => acc + totalStrokes[p.id], 0);
+                const avg = sum / Math.max(1, ms.length);
+                return {
+                  score: -avg,
+                  tiebreak: 0,
+                  statText: equal ? `${sum} strokes` : `${avg.toFixed(1)} avg strokes`,
+                };
+              };
+              teamSummary = { heroes: buildTeam(hs), villains: buildTeam(vs) };
+            }
+            finish(
+              players.map((p) => ({ id: p.id, score: -totalStrokes[p.id], tiebreak: 0, statText: `${totalStrokes[p.id]} strokes` })),
+              teamSummary
+            );
           } else {
             holeIdx += 1;
             loadHole();
@@ -158,53 +179,51 @@ const golf = {
         ctx.lineWidth = 8;
         ctx.stroke();
 
-        // Walls
         for (const w of h.walls) {
           ctx.fillStyle = "#78350f";
           roundRect(ctx, w.x, w.y, w.w, w.h, 8);
           ctx.fill();
         }
-        // Cup + flag
         ctx.fillStyle = "#0f172a";
         ctx.beginPath();
-        ctx.arc(h.cup.x, h.cup.y, 24, 0, Math.PI * 2);
+        ctx.arc(h.cup.x, h.cup.y, 29, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 4.5;
         ctx.beginPath();
         ctx.moveTo(h.cup.x, h.cup.y);
-        ctx.lineTo(h.cup.x, h.cup.y - 68);
+        ctx.lineTo(h.cup.x, h.cup.y - 78);
         ctx.stroke();
         ctx.fillStyle = "#ef4444";
         ctx.beginPath();
-        ctx.moveTo(h.cup.x, h.cup.y - 68);
-        ctx.lineTo(h.cup.x + 34, h.cup.y - 54);
-        ctx.lineTo(h.cup.x, h.cup.y - 40);
+        ctx.moveTo(h.cup.x, h.cup.y - 78);
+        ctx.lineTo(h.cup.x + 40, h.cup.y - 60);
+        ctx.lineTo(h.cup.x, h.cup.y - 42);
         ctx.closePath();
         ctx.fill();
 
-        // Balls
         for (const b of balls) {
           if (b.sunk) continue;
           if (Math.hypot(b.vx, b.vy) < 22 || b.charging) {
-            const len = b.charging ? 36 + b.charge * 95 : 42;
+            const len = b.charging ? 40 + b.charge * 100 : 48;
             ctx.save();
             ctx.translate(b.x, b.y);
             ctx.rotate(b.angle);
             ctx.strokeStyle = b.charging ? "#fde047" : "#ffffff";
-            ctx.lineWidth = 4;
+            ctx.lineWidth = 5;
             ctx.setLineDash([7, 6]);
-            ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(len, 0); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(len, 0); ctx.stroke();
             ctx.setLineDash([]);
             ctx.restore();
           }
+          drawTeamAura(ctx, b.x, b.y, b.r, b);
           ctx.fillStyle = b.color;
           ctx.strokeStyle = "#fff";
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
           ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
-        drawScorePills(ctx, players, (p) => `⛳ ${totalStrokes[p.id]}`, 24);
-        drawHudBadge(ctx, `Hole ${holeIdx + 1}/${HOLES.length} · ${Math.max(0, Math.ceil(22 - holeTimer))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `⛳ ${totalStrokes[p.id]}`, 30);
+        drawHudBadge(ctx, `Hole ${holeIdx + 1}/${HOLES.length} · ${Math.max(0, Math.ceil(22 - holeTimer))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -242,7 +261,7 @@ const pinball = {
     let elapsed = 0;
     let finished = false;
     let botStates = [];
-    const bumpers = [{ x: CX - 130, y: CY, r: 30 }, { x: CX + 130, y: CY, r: 30 }, { x: CX, y: CY - 110, r: 24 }, { x: CX, y: CY + 110, r: 24 }];
+    const bumpers = [{ x: CX - 130, y: CY, r: 34 }, { x: CX + 130, y: CY, r: 34 }, { x: CX, y: CY - 110, r: 28 }, { x: CX, y: CY + 110, r: 28 }];
 
     return {
       init() {
@@ -254,8 +273,8 @@ const pinball = {
           return { ...p, ...g, lives: 5, swing: 0, alive: true };
         });
         balls = [
-          { x: CX, y: CY, vx: 330, vy: 220, r: 14 },
-          { x: CX, y: CY + 40, vx: -280, vy: -240, r: 14 },
+          { x: CX, y: CY, vx: 330, vy: 220, r: 18 },
+          { x: CX, y: CY + 40, vx: -280, vy: -240, r: 18 },
         ];
       },
       update(dt, inputs) {
@@ -348,21 +367,21 @@ const pinball = {
           ctx.fillStyle = f.swing > 0.35 ? "#fde047" : f.color;
           ctx.strokeStyle = "#fff";
           ctx.lineWidth = 4;
-          if (f.side === "left") roundRect(ctx, 172 + f.swing * 22, CY - 84, 18, 168, 9);
-          else if (f.side === "right") roundRect(ctx, ARENA_W - 190 - f.swing * 22, CY - 84, 18, 168, 9);
-          else if (f.side === "top") roundRect(ctx, CX - 84, 84 + f.swing * 22, 168, 18, 9);
-          else roundRect(ctx, CX - 84, ARENA_H - 102 - f.swing * 22, 168, 18, 9);
+          if (f.side === "left") roundRect(ctx, 172 + f.swing * 22, CY - 84, 22, 168, 11);
+          else if (f.side === "right") roundRect(ctx, ARENA_W - 194 - f.swing * 22, CY - 84, 22, 168, 11);
+          else if (f.side === "top") roundRect(ctx, CX - 84, 84 + f.swing * 22, 168, 22, 11);
+          else roundRect(ctx, CX - 84, ARENA_H - 106 - f.swing * 22, 168, 22, 11);
           ctx.fill(); ctx.stroke();
           ctx.restore();
         }
         for (const b of balls) {
           ctx.fillStyle = "#f8fafc";
           ctx.strokeStyle = "#1e293b";
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
           ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
-        drawScorePills(ctx, players, (p) => "♥".repeat(Math.max(0, flippers.find((x) => x.id === p.id).lives)) || "OUT", 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => "♥".repeat(Math.max(0, flippers.find((x) => x.id === p.id).lives)) || "OUT", 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -509,13 +528,13 @@ const curling = {
           ctx.strokeStyle = "#1d2433";
           ctx.lineWidth = 4;
           ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.font = "18px sans-serif";
+          ctx.font = "26px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(s.avatar, s.x, s.y + 1);
         }
-        drawScorePills(ctx, players, (p) => `🥌 ${launchers.find((x) => x.id === p.id).left} left`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🥌 ${launchers.find((x) => x.id === p.id).left} left`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -539,15 +558,23 @@ const hockeycar = {
     <ellipse cx="32" cy="31" rx="14" ry="8" fill="#334155"/>
   </svg>`,
   create(api) {
-    const { players, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
+    const { players, teamMode, teams, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
+    const heroPlayers = teamMode ? getTeamMembers(players, "heroes") : [];
+    const villainPlayers = teamMode ? getTeamMembers(players, "villains") : [];
     const L = 96, R = ARENA_W - 96, T = 70, B = ARENA_H - 70;
-    const WIN_GOALS = 5, MAX_TIME = 42;
-    const goals = players.map((p, idx) => ({ ...[{ side: "left" }, { side: "right" }, { side: "top" }, { side: "bottom" }][idx], ownerId: p.id, color: p.color }));
+    const WIN_GOALS = 5, MAX_TIME = 42, GOAL_HALF = 104;
+    const goals = teamMode
+      ? [
+          { side: "left", team: "heroes", ownerId: null, color: teams.heroes.color, icon: teams.heroes.icon, x: L, y: CY },
+          { side: "right", team: "villains", ownerId: null, color: teams.villains.color, icon: teams.villains.icon, x: R, y: CY },
+        ]
+      : players.map((p, idx) => ({ ...[{ side: "left" }, { side: "right" }, { side: "top" }, { side: "bottom" }][idx], ownerId: p.id, color: p.color }));
     let cars = [];
-    let puck = { x: CX, y: CY, vx: 0, vy: 0, r: 17, mass: 0.55 };
+    let puck = { x: CX, y: CY, vx: 0, vy: 0, r: 22, mass: 0.55 };
     let lastTouch = null;
-    let scores = {};
+    const scores = {};
+    const teamScores = { heroes: 0, villains: 0 };
     players.forEach((p) => { scores[p.id] = 0; });
     let timeLeft = MAX_TIME;
     let freeze = 0;
@@ -557,10 +584,42 @@ const hockeycar = {
     function resetIce() {
       puck.x = CX; puck.y = CY; puck.vx = 0; puck.vy = 0; lastTouch = null;
       botStates = players.map(() => new ButtonState());
-      cars = players.map((p, idx) => {
-        const angle = (idx / players.length) * Math.PI * 2 + Math.PI;
-        return { ...p, x: CX + Math.cos(angle) * 200, y: CY + Math.sin(angle) * 140, vx: 0, vy: 0, r: 24, mass: 1.5, angle: angle + Math.PI, spinDir: idx % 2 === 0 ? 1 : -1 };
-      });
+      if (teamMode) {
+        cars = players.map((p, idx) => {
+          const isHero = p.team === "heroes";
+          const mates = isHero ? heroPlayers : villainPlayers;
+          const mIdx = mates.findIndex((m) => m.id === p.id);
+          const span = Math.min(320, (mates.length - 1) * 140);
+          const yOff = mates.length === 1 ? 0 : -span / 2 + (span / (mates.length - 1)) * mIdx;
+          return {
+            ...p,
+            x: isHero ? L + 200 : R - 200,
+            y: CY + yOff,
+            vx: 0, vy: 0, r: 30, mass: 1.5,
+            angle: isHero ? 0 : Math.PI,
+            spinDir: idx % 2 === 0 ? 1 : -1,
+          };
+        });
+      } else {
+        cars = players.map((p, idx) => {
+          const angle = (idx / players.length) * Math.PI * 2 + Math.PI;
+          return { ...p, x: CX + Math.cos(angle) * 200, y: CY + Math.sin(angle) * 140, vx: 0, vy: 0, r: 30, mass: 1.5, angle: angle + Math.PI, spinDir: idx % 2 === 0 ? 1 : -1 };
+        });
+      }
+    }
+
+    function conclude() {
+      finished = true;
+      const teamSummary = teamMode
+        ? {
+            heroes: { score: teamScores.heroes, tiebreak: 0, statText: `${teamScores.heroes} goal${teamScores.heroes === 1 ? "" : "s"}` },
+            villains: { score: teamScores.villains, tiebreak: 0, statText: `${teamScores.villains} goal${teamScores.villains === 1 ? "" : "s"}` },
+          }
+        : null;
+      finish(
+        players.map((p) => ({ id: p.id, score: scores[p.id], tiebreak: 0, statText: `${scores[p.id]} goal${scores[p.id] === 1 ? "" : "s"}` })),
+        teamSummary
+      );
     }
 
     return {
@@ -570,9 +629,11 @@ const hockeycar = {
         if (freeze > 0) {
           freeze -= dt;
           if (freeze <= 0) {
-            if (timeLeft <= 0 || players.some((p) => scores[p.id] >= WIN_GOALS)) {
-              finished = true;
-              finish(players.map((p) => ({ id: p.id, score: scores[p.id], tiebreak: 0, statText: `${scores[p.id]} goal${scores[p.id] === 1 ? "" : "s"}` })));
+            const hitWin = teamMode
+              ? teamScores.heroes >= WIN_GOALS || teamScores.villains >= WIN_GOALS
+              : players.some((p) => scores[p.id] >= WIN_GOALS);
+            if (timeLeft <= 0 || hitWin) {
+              conclude();
               return;
             }
             resetIce();
@@ -584,14 +645,24 @@ const hockeycar = {
           let inp;
           if (c.isBot) {
             const bst = botStates[idx];
-            const ad = Math.abs(angleDiff(c.angle, Math.atan2(puck.y - c.y, puck.x - c.x)));
+            let targetX = puck.x, targetY = puck.y;
+            if (teamMode) {
+              const foeGoal = goals.find((g) => g.team !== c.team) || goals[0];
+              const gx = foeGoal.x - puck.x, gy = foeGoal.y - puck.y;
+              const gl = Math.hypot(gx, gy) || 1;
+              if (dist(c.x, c.y, puck.x, puck.y) > 90) {
+                targetX = puck.x - (gx / gl) * 44;
+                targetY = puck.y - (gy / gl) * 44;
+              }
+            }
+            const ad = Math.abs(angleDiff(c.angle, Math.atan2(targetY - c.y, targetX - c.x)));
             bst.setHeld(ad < 0.35 + (1 - diff.skill) * 0.25, dt);
             inp = bst.snapshot();
             controls.pulseBotPad(c.id, inp.held);
           } else {
             inp = inputs[c.id];
           }
-          if (inp.justPressed && dist(c.x, c.y, puck.x, puck.y) < c.r + puck.r + 42) {
+          if (inp.justPressed && dist(c.x, c.y, puck.x, puck.y) < c.r + puck.r + 44) {
             const a = Math.atan2(puck.y - c.y, puck.x - c.x);
             puck.vx += Math.cos(a) * 520; puck.vy += Math.sin(a) * 520;
             lastTouch = c.id;
@@ -608,7 +679,7 @@ const hockeycar = {
           c.vy *= Math.pow(0.955, dt * 60);
           c.x = clamp(c.x + c.vx * dt, L + c.r, R - c.r);
           c.y = clamp(c.y + c.vy * dt, T + c.r, B - c.r);
-          controls.setPadProgress(c.id, scores[c.id] / WIN_GOALS, c.color);
+          controls.setPadProgress(c.id, (teamMode ? teamScores[c.team] : scores[c.id]) / WIN_GOALS, c.color);
         });
 
         for (let i = 0; i < cars.length; i++) {
@@ -622,49 +693,66 @@ const hockeycar = {
         const checkSide = (side, cond) => {
           const g = goals.find((x) => x.side === side);
           if (g && cond) {
-            let scorer = lastTouch !== null && lastTouch !== g.ownerId ? lastTouch : players.find((p) => p.id !== g.ownerId)?.id;
-            if (scorer !== undefined) scores[scorer] += 1;
-            sound.goal(); shake(8, 0.2); particles.confetti(puck.x, puck.y, 28);
-            floatText.add("GOAL!", CX, CY, "#fde047", 48, 1.1);
+            if (teamMode) {
+              const scoringTeam = g.team === "heroes" ? "villains" : "heroes";
+              teamScores[scoringTeam] += 1;
+              const toucher = players.find((p) => p.id === lastTouch);
+              if (toucher && toucher.team === scoringTeam) scores[toucher.id] += 1;
+              const tm = teams[scoringTeam];
+              sound.goal(); shake(8, 0.2); particles.confetti(puck.x, puck.y, 32);
+              floatText.add(`${tm.icon} ${tm.shortName.toUpperCase()} GOAL!`, CX, CY, tm.bright, 46, 1.1);
+            } else {
+              let scorer = lastTouch !== null && lastTouch !== g.ownerId ? lastTouch : players.find((p) => p.id !== g.ownerId)?.id;
+              if (scorer !== undefined) scores[scorer] += 1;
+              sound.goal(); shake(8, 0.2); particles.confetti(puck.x, puck.y, 28);
+              floatText.add("GOAL!", CX, CY, "#fde047", 48, 1.1);
+            }
             freeze = 1.1;
             return true;
           }
           return false;
         };
 
-        if (puck.x - puck.r < L && !checkSide("left", Math.abs(puck.y - CY) < 88)) { puck.x = L + puck.r; puck.vx = Math.abs(puck.vx) * 0.9; sound.bounce(); }
-        if (puck.x + puck.r > R && !checkSide("right", Math.abs(puck.y - CY) < 88)) { puck.x = R - puck.r; puck.vx = -Math.abs(puck.vx) * 0.9; sound.bounce(); }
-        if (puck.y - puck.r < T && !checkSide("top", Math.abs(puck.x - CX) < 88)) { puck.y = T + puck.r; puck.vy = Math.abs(puck.vy) * 0.9; sound.bounce(); }
-        if (puck.y + puck.r > B && !checkSide("bottom", Math.abs(puck.x - CX) < 88)) { puck.y = B - puck.r; puck.vy = -Math.abs(puck.vy) * 0.9; sound.bounce(); }
+        if (puck.x - puck.r < L && !checkSide("left", Math.abs(puck.y - CY) < GOAL_HALF)) { puck.x = L + puck.r; puck.vx = Math.abs(puck.vx) * 0.9; sound.bounce(); }
+        if (puck.x + puck.r > R && !checkSide("right", Math.abs(puck.y - CY) < GOAL_HALF)) { puck.x = R - puck.r; puck.vx = -Math.abs(puck.vx) * 0.9; sound.bounce(); }
+        if (puck.y - puck.r < T && !checkSide("top", Math.abs(puck.x - CX) < GOAL_HALF)) { puck.y = T + puck.r; puck.vy = Math.abs(puck.vy) * 0.9; sound.bounce(); }
+        if (puck.y + puck.r > B && !checkSide("bottom", Math.abs(puck.x - CX) < GOAL_HALF)) { puck.y = B - puck.r; puck.vy = -Math.abs(puck.vy) * 0.9; sound.bounce(); }
 
-        if (timeLeft <= 0 && freeze <= 0) {
-          finished = true;
-          finish(players.map((p) => ({ id: p.id, score: scores[p.id], tiebreak: 0, statText: `${scores[p.id]} goal${scores[p.id] === 1 ? "" : "s"}` })));
-        }
+        if (timeLeft <= 0 && freeze <= 0) conclude();
       },
       render(ctx) {
         ctx.fillStyle = "#1e3a8a"; ctx.fillRect(0, 0, ARENA_W, ARENA_H);
         ctx.fillStyle = "#e0f2fe"; ctx.fillRect(L, T, R - L, B - T);
-        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(CX, CY, 85, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 5;
+        if (teamMode) { ctx.beginPath(); ctx.moveTo(CX, T); ctx.lineTo(CX, B); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(CX, CY, 88, 0, Math.PI * 2); ctx.stroke();
         for (const g of goals) {
           ctx.fillStyle = g.color;
-          if (g.side === "left") ctx.fillRect(L - 22, CY - 88, 22, 176);
-          if (g.side === "right") ctx.fillRect(R, CY - 88, 22, 176);
-          if (g.side === "top") ctx.fillRect(CX - 88, T - 22, 176, 22);
-          if (g.side === "bottom") ctx.fillRect(CX - 88, B, 176, 22);
+          if (g.side === "left") ctx.fillRect(L - 30, CY - GOAL_HALF, 30, GOAL_HALF * 2);
+          if (g.side === "right") ctx.fillRect(R, CY - GOAL_HALF, 30, GOAL_HALF * 2);
+          if (g.side === "top") ctx.fillRect(CX - GOAL_HALF, T - 26, GOAL_HALF * 2, 26);
+          if (g.side === "bottom") ctx.fillRect(CX - GOAL_HALF, B, GOAL_HALF * 2, 26);
+          if (teamMode) {
+            ctx.font = "34px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(g.icon, g.side === "left" ? L - 15 : R + 15, CY);
+          }
         }
         for (const c of cars) {
+          drawTeamAura(ctx, c.x, c.y, c.r + 2, c);
           ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.angle);
-          ctx.fillStyle = c.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-          roundRect(ctx, -24, -18, 48, 36, 10); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#fff"; ctx.fillRect(8, -8, 10, 16);
+          ctx.fillStyle = c.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5;
+          roundRect(ctx, -30, -22, 60, 44, 12); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.fillRect(10, -10, 12, 20);
           ctx.restore();
         }
-        ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+        ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4.5;
         ctx.beginPath(); ctx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        drawScorePills(ctx, players, (p) => `🏒 ${scores[p.id]}`, 24);
-        drawHudBadge(ctx, `First to ${WIN_GOALS} · ${Math.ceil(timeLeft)}s`, CX, ARENA_H - 22);
+        if (teamMode) {
+          drawTeamScoreboard(ctx, `🏒 ${teamScores.heroes}`, `🏒 ${teamScores.villains}`, heroPlayers, villainPlayers, 30);
+        } else {
+          drawScorePills(ctx, players, (p) => `🏒 ${scores[p.id]}`, 30);
+        }
+        drawHudBadge(ctx, `First to ${WIN_GOALS} · ${Math.ceil(timeLeft)}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -715,7 +803,7 @@ const pong = {
             alive: true,
           };
         });
-        balls = [{ x: CX, y: CY, vx: 260, vy: 195, r: 14 }, { x: CX, y: CY, vx: -220, vy: 215, r: 14 }];
+        balls = [{ x: CX, y: CY, vx: 260, vy: 195, r: 18 }, { x: CX, y: CY, vx: -220, vy: 215, r: 18 }];
       },
       update(dt, inputs) {
         if (finished) return;
@@ -761,7 +849,6 @@ const pong = {
               sound.bounce();
               particles.spark(b.x, b.y, "#fde047", 6, 150);
             } else {
-              // Damage the owner of that arc
               const victim = paddles.find((p) => p.alive && Math.abs(angleDiff(p.baseAngle, ang)) <= p.span / 2 + 0.02);
               if (victim) {
                 victim.lives -= 1;
@@ -784,21 +871,21 @@ const pong = {
         ctx.fillStyle = "#312e81"; ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.fill();
         for (const p of paddles) {
           ctx.strokeStyle = p.alive ? p.soft : "rgba(255,255,255,0.18)";
-          ctx.lineWidth = 6;
+          ctx.lineWidth = 7;
           ctx.beginPath(); ctx.arc(CX, CY, R, p.baseAngle - p.span / 2 + 0.04, p.baseAngle + p.span / 2 - 0.04); ctx.stroke();
           if (p.alive) {
             ctx.strokeStyle = p.color;
-            ctx.lineWidth = 18;
+            ctx.lineWidth = 22;
             ctx.lineCap = "round";
-            ctx.beginPath(); ctx.arc(CX, CY, R - 10, p.baseAngle + p.offset - 0.28, p.baseAngle + p.offset + 0.28); ctx.stroke();
+            ctx.beginPath(); ctx.arc(CX, CY, R - 11, p.baseAngle + p.offset - 0.28, p.baseAngle + p.offset + 0.28); ctx.stroke();
           }
         }
         for (const b of balls) {
-          ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 3;
+          ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 3.5;
           ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
-        drawScorePills(ctx, players, (p) => "♥".repeat(Math.max(0, paddles.find((x) => x.id === p.id).lives)) || "OUT", 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => "♥".repeat(Math.max(0, paddles.find((x) => x.id === p.id).lives)) || "OUT", 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -880,12 +967,12 @@ const hoops = {
           const b = balls[i];
           b.vy += 980 * dt;
           b.x += b.vx * dt; b.y += b.vy * dt;
-          if (!b.scored && b.vy > 0 && Math.abs(b.y - hoopY) < 24 && Math.abs(b.x - hoopX) < 46) {
+          if (!b.scored && b.vy > 0 && Math.abs(b.y - hoopY) < 26 && Math.abs(b.x - hoopX) < 50) {
             b.scored = true;
             const sh = shooters.find((x) => x.id === b.owner);
             if (sh) sh.score += 2;
-            particles.burst(hoopX, hoopY, "#fde047", 14, 220, 6, 0.45);
-            floatText.add("SWISH! +2", hoopX, hoopY - 26, sh ? sh.color : "#fde047", 28, 0.8);
+            particles.burst(hoopX, hoopY, "#fde047", 14, 220, 7, 0.45);
+            floatText.add("SWISH! +2", hoopX, hoopY - 28, sh ? sh.color : "#fde047", 30, 0.8);
             sound.goal();
           }
           if (b.y > ARENA_H + 60) balls.splice(i, 1);
@@ -901,27 +988,27 @@ const hoops = {
       render(ctx) {
         ctx.fillStyle = "#fed7aa"; ctx.fillRect(0, 0, ARENA_W, ARENA_H);
         ctx.fillStyle = "#fdba74"; ctx.fillRect(0, ARENA_H - 120, ARENA_W, 120);
-        // Backboard & hoop
-        roundRect(ctx, hoopX - 68, 108, 136, 86, 10);
+        roundRect(ctx, hoopX - 76, 106, 152, 92, 12);
         ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 5; ctx.stroke();
-        ctx.strokeStyle = "#ea580c"; ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.moveTo(hoopX - 42, 180); ctx.lineTo(hoopX + 42, 180); ctx.stroke();
+        ctx.strokeStyle = "#ea580c"; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(hoopX - 48, 180); ctx.lineTo(hoopX + 48, 180); ctx.stroke();
         for (const s of shooters) {
-          ctx.fillStyle = s.color; ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(s.x, s.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.font = "22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          drawTeamAura(ctx, s.x, s.y, 33, s);
+          ctx.fillStyle = s.color; ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.arc(s.x, s.y, 33, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.font = "30px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(s.avatar, s.x, s.y + 1);
           if (s.charging) {
             ctx.fillStyle = "#fde047";
-            ctx.fillRect(s.x - 32, s.y - 44, 64 * s.charge, 10);
+            ctx.fillRect(s.x - 36, s.y - 52, 72 * s.charge, 11);
           }
         }
         for (const b of balls) {
-          ctx.fillStyle = "#f97316"; ctx.strokeStyle = "#431407"; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(b.x, b.y, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#f97316"; ctx.strokeStyle = "#431407"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(b.x, b.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
-        drawScorePills(ctx, players, (p) => `🏀 ${shooters.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🏀 ${shooters.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };

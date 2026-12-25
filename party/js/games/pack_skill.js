@@ -95,22 +95,22 @@ const timer = {
       render(ctx) {
         const target = TARGETS[round];
         ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, ARENA_W, ARENA_H);
-        ctx.fillStyle = "#fde047"; ctx.font = '800 32px "Baloo 2", sans-serif'; ctx.textAlign = "center";
+        ctx.fillStyle = "#fde047"; ctx.font = '800 38px "Baloo 2", sans-serif'; ctx.textAlign = "center";
         ctx.fillText(`TARGET: ${target.toFixed(2)}s`, CX, 150);
         const hidden = clock > 1.5 && revealT <= 0;
         ctx.fillStyle = hidden ? "#64748b" : "#38bdf8";
-        ctx.font = '800 96px "Baloo 2", sans-serif';
+        ctx.font = '800 112px "Baloo 2", sans-serif';
         ctx.fillText(hidden ? "??.??" : `${clock.toFixed(2)}s`, CX, CY - 10);
         if (revealT > 0) {
           players.forEach((p, i) => {
             const err = stopped[p.id] - target;
             ctx.fillStyle = p.color;
-            ctx.font = '800 26px "Baloo 2", sans-serif';
-            ctx.fillText(`${p.avatar} ${p.displayName || p.label}: ${stopped[p.id].toFixed(2)}s (${err >= 0 ? "+" : ""}${err.toFixed(2)})`, CX, 430 + i * 40);
+            ctx.font = '800 30px "Baloo 2", sans-serif';
+            ctx.fillText(`${p.avatar} ${p.displayName || p.label}: ${stopped[p.id].toFixed(2)}s (${err >= 0 ? "+" : ""}${err.toFixed(2)})`, CX, 426 + i * 46);
           });
         }
-        drawScorePills(ctx, players, (p) => `⏱ ${totalPts[p.id]}`, 24);
-        drawHudBadge(ctx, `Round ${round + 1}/${TARGETS.length}`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `⏱ ${totalPts[p.id]}`, 30);
+        drawHudBadge(ctx, `Round ${round + 1}/${TARGETS.length}`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -169,9 +169,9 @@ const loop = {
           if (inp.justPressed && r.stun <= 0) {
             if (Math.abs(angleDiff(r.a, r.zone)) < 0.42) {
               r.score += 1; r.dir *= -1; r.zone = Math.random() * Math.PI * 2;
-              sound.ding(); floatText.add("+1!", r.x, CY - 90, "#fde047", 28, 0.6);
+              sound.ding(); floatText.add("+1!", r.x, CY - 118, "#fde047", 30, 0.6);
             } else {
-              r.stun = 0.65; sound.zap(); floatText.add("MISS", r.x, CY - 90, "#ef4444", 24, 0.6);
+              r.stun = 0.65; sound.zap(); floatText.add("MISS", r.x, CY - 118, "#ef4444", 26, 0.6);
             }
           }
           controls.setPadProgress(r.id, r.stun > 0 ? 0 : 1, r.color);
@@ -187,17 +187,17 @@ const loop = {
       render(ctx) {
         ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 0, ARENA_W, ARENA_H);
         for (const r of rings) {
-          ctx.strokeStyle = r.stun > 0 ? "#ef4444" : "#475569"; ctx.lineWidth = 14;
-          ctx.beginPath(); ctx.arc(r.x, CY, 86, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 16; ctx.lineCap = "round";
-          ctx.beginPath(); ctx.arc(r.x, CY, 86, r.zone - 0.36, r.zone + 0.36); ctx.stroke();
-          ctx.fillStyle = r.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(r.x + Math.cos(r.a) * 86, CY + Math.sin(r.a) * 86, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.font = "34px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.strokeStyle = r.stun > 0 ? "#ef4444" : "#475569"; ctx.lineWidth = 16;
+          ctx.beginPath(); ctx.arc(r.x, CY, 96, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 18; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.arc(r.x, CY, 96, r.zone - 0.36, r.zone + 0.36); ctx.stroke();
+          ctx.fillStyle = r.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.arc(r.x + Math.cos(r.a) * 96, CY + Math.sin(r.a) * 96, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.font = "42px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(r.avatar, r.x, CY);
         }
-        drawScorePills(ctx, players, (p) => `🎯 ${rings.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🎯 ${rings.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -283,19 +283,19 @@ const count = {
       render(ctx) {
         ctx.fillStyle = "#dcfce7"; ctx.fillRect(0, 0, ARENA_W, ARENA_H);
         for (const c of critters) {
-          ctx.font = "44px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "56px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText("🐝", c.x, c.y);
         }
         if (revealT > 0) {
-          roundRect(ctx, CX - 260, CY - 95, 520, 190, 24);
+          roundRect(ctx, CX - 300, CY - 105, 600, 210, 24);
           ctx.fillStyle = "rgba(29,36,51,0.9)"; ctx.fill();
-          ctx.fillStyle = "#fde047"; ctx.font = '800 44px "Baloo 2", sans-serif'; ctx.textAlign = "center";
-          ctx.fillText(`EXACT COUNT: ${targetCount} 🐝`, CX, CY - 32);
-          ctx.fillStyle = "#fff"; ctx.font = '700 22px "Nunito", sans-serif';
-          ctx.fillText(players.map((p) => `${p.avatar}${guesses[p.id]}`).join("   "), CX, CY + 36);
+          ctx.fillStyle = "#fde047"; ctx.font = '800 50px "Baloo 2", sans-serif'; ctx.textAlign = "center";
+          ctx.fillText(`EXACT COUNT: ${targetCount} 🐝`, CX, CY - 34);
+          ctx.fillStyle = "#fff"; ctx.font = '700 28px "Nunito", sans-serif';
+          ctx.fillText(players.map((p) => `${p.avatar}${guesses[p.id]}`).join("   "), CX, CY + 40);
         }
-        drawScorePills(ctx, players, (p) => `${guesses[p.id]} (★${pts[p.id]})`, 24);
-        drawHudBadge(ctx, `Wave ${wave}/${WAVES}`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `${guesses[p.id]} (★${pts[p.id]})`, 30);
+        drawHudBadge(ctx, `Wave ${wave}/${WAVES}`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -390,13 +390,13 @@ const memory = {
       },
       render(ctx) {
         ctx.fillStyle = "#fdf2f8"; ctx.fillRect(0, 0, ARENA_W, ARENA_H);
-        roundRect(ctx, CX - 130, CY - 130, 260, 260, 32);
+        roundRect(ctx, CX - 150, CY - 150, 300, 300, 36);
         ctx.fillStyle = phase === "memorize" ? "#fef3c7" : "#ffffff";
-        ctx.strokeStyle = "#9d174d"; ctx.lineWidth = 8; ctx.fill(); ctx.stroke();
-        ctx.font = "128px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.strokeStyle = "#9d174d"; ctx.lineWidth = 9; ctx.fill(); ctx.stroke();
+        ctx.font = "152px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(showing, CX, CY + 6);
-        drawHudBadge(ctx, phase === "memorize" ? `MEMORIZE! · Round ${round}/${ROUNDS}` : `TAP ON ${target}!`, CX, ARENA_H - 24, "#be185d");
-        drawScorePills(ctx, players, (p) => `🧠 ${scores[p.id]}`, 24);
+        drawHudBadge(ctx, phase === "memorize" ? `MEMORIZE! · Round ${round}/${ROUNDS}` : `TAP ON ${target}!`, CX, ARENA_H - 28, "#be185d");
+        drawScorePills(ctx, players, (p) => `🧠 ${scores[p.id]}`, 30);
       },
       destroy() {},
     };
@@ -491,16 +491,16 @@ const piano = {
         for (const l of lanes) {
           ctx.fillStyle = "rgba(255,255,255,0.08)";
           roundRect(ctx, l.cx - l.w / 2, 70, l.w, ARENA_H - 130, 16); ctx.fill();
-          ctx.strokeStyle = l.color; ctx.lineWidth = 6;
+          ctx.strokeStyle = l.color; ctx.lineWidth = 8;
           ctx.beginPath(); ctx.moveTo(l.cx - l.w / 2, HIT_Y); ctx.lineTo(l.cx + l.w / 2, HIT_Y); ctx.stroke();
           for (const n of notes) {
             if (n.hit.has(l.id)) continue;
-            ctx.fillStyle = l.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-            roundRect(ctx, l.cx - l.w * 0.36, n.y - 16, l.w * 0.72, 32, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = l.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
+            roundRect(ctx, l.cx - l.w * 0.36, n.y - 19, l.w * 0.72, 38, 12); ctx.fill(); ctx.stroke();
           }
         }
-        drawScorePills(ctx, players, (p) => `🎵 ${lanes.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🎵 ${lanes.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };

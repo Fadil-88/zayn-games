@@ -8,9 +8,11 @@ import {
   roundRect,
   drawHudBadge,
   drawScorePills,
+  drawTeamScoreboard,
+  drawTeamAura,
   drawStar,
 } from "../engine.js";
-import { DIFFICULTY_PARAMS } from "../config.js";
+import { DIFFICULTY_PARAMS, getTeamMembers } from "../config.js";
 import { ButtonState } from "../controls.js";
 
 const CX = ARENA_W / 2;
@@ -79,7 +81,7 @@ const shuffle = {
             l.charge = Math.min(1, l.charge + dt * 0.9);
             controls.setPadProgress(l.id, l.charge, "#fde047");
           } else if (l.charging && !inp.held) {
-            pucks.push({ x: l.x + 28, y: l.y, vx: 320 + l.charge * 760, vy: (Math.random() - 0.5) * 32, r: 22, owner: l.id, color: l.color, avatar: l.avatar });
+            pucks.push({ x: l.x + 32, y: l.y, vx: 320 + l.charge * 760, vy: (Math.random() - 0.5) * 32, r: 28, owner: l.id, color: l.color, avatar: l.avatar });
             l.charging = false; l.charge = 0; l.left -= 1;
             sound.launch(); controls.setPadProgress(l.id, 0);
           }
@@ -108,23 +110,23 @@ const shuffle = {
         const zones = [[520, 140, "#fde68a", "1"], [660, 140, "#fed7aa", "2"], [800, 140, "#fdba74", "3"], [940, 120, "#facc15", "5"]];
         for (const [x, w, col, lbl] of zones) {
           ctx.fillStyle = col; ctx.fillRect(x, 100, w, ARENA_H - 200);
-          ctx.fillStyle = "#78350f"; ctx.font = '800 36px "Baloo 2", sans-serif'; ctx.textAlign = "center";
-          ctx.fillText(lbl, x + w / 2, CY + 12);
+          ctx.fillStyle = "#78350f"; ctx.font = '800 44px "Baloo 2", sans-serif'; ctx.textAlign = "center";
+          ctx.fillText(lbl, x + w / 2, CY + 14);
         }
         for (const l of launchers) {
           if (l.left <= 0) continue;
-          ctx.fillStyle = l.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(l.x, l.y, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          if (l.charging) { ctx.fillStyle = "#fde047"; ctx.fillRect(l.x + 28, l.y - 6, 90 * l.charge, 12); }
+          ctx.fillStyle = l.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.arc(l.x, l.y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (l.charging) { ctx.fillStyle = "#fde047"; ctx.fillRect(l.x + 32, l.y - 7, 96 * l.charge, 14); }
         }
         for (const k of pucks) {
           ctx.fillStyle = k.color; ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.arc(k.x, k.y, k.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "26px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(k.avatar, k.x, k.y + 1);
         }
-        drawScorePills(ctx, players, (p) => `● ${launchers.find((x) => x.id === p.id).left} left`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `● ${launchers.find((x) => x.id === p.id).left} left`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -147,8 +149,10 @@ const lights = {
     <rect x="24" y="44" width="16" height="10" rx="3" fill="#475569"/>
   </svg>`,
   create(api) {
-    const { players, botDifficulty, sound, controls, finish } = api;
+    const { players, teamMode, botDifficulty, sound, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
+    const heroPlayers = teamMode ? getTeamMembers(players, "heroes") : [];
+    const villainPlayers = teamMode ? getTeamMembers(players, "villains") : [];
     const COLS = 5, ROWS = 5, N = 25;
     const OX = 320, OY = 100, CW = 112, CH = 100;
     const MAX_TIME = 30;
@@ -159,6 +163,7 @@ const lights = {
     let botStates = [];
 
     const countOwner = (pid) => grid.filter((g) => g === pid).length;
+    const countTeam = (teamId) => players.filter((p) => p.team === teamId).reduce((acc, p) => acc + countOwner(p.id), 0);
 
     return {
       init() {
@@ -178,7 +183,8 @@ const lights = {
           let inp;
           if (c.isBot) {
             const bst = botStates[idx];
-            const good = grid[c.pos] !== c.id;
+            const ownerPl = players.find((p) => p.id === grid[c.pos]);
+            const good = grid[c.pos] !== c.id && (!teamMode || !ownerPl || ownerPl.team !== c.team);
             bst.setHeld(good && Math.random() < diff.skill * 0.65 && !bst.held, dt);
             inp = bst.snapshot();
             controls.pulseBotPad(c.id, inp.held);
@@ -193,10 +199,21 @@ const lights = {
         });
         if (elapsed >= MAX_TIME) {
           finished = true;
-          finish(players.map((p) => {
-            const cnt = countOwner(p.id);
-            return { id: p.id, score: cnt, tiebreak: 0, statText: `${cnt} bulbs` };
-          }));
+          const hb = teamMode ? countTeam("heroes") : 0;
+          const vb = teamMode ? countTeam("villains") : 0;
+          const teamSummary = teamMode
+            ? {
+                heroes: { score: hb, tiebreak: 0, statText: `${hb} bulbs` },
+                villains: { score: vb, tiebreak: 0, statText: `${vb} bulbs` },
+              }
+            : null;
+          finish(
+            players.map((p) => {
+              const cnt = countOwner(p.id);
+              return { id: p.id, score: cnt, tiebreak: 0, statText: `${cnt} bulbs` };
+            }),
+            teamSummary
+          );
         }
       },
       render(ctx) {
@@ -206,16 +223,24 @@ const lights = {
           const y = OY + Math.floor(i / COLS) * CH + CH / 2;
           const pl = players.find((p) => p.id === grid[i]);
           ctx.fillStyle = pl ? pl.color : "#334155";
-          ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 40, 0, Math.PI * 2); ctx.fill();
+          if (pl && teamMode && pl.teamMeta) {
+            ctx.font = "22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(pl.teamMeta.icon, x, y + 1);
+          }
         }
         for (const c of cursors) {
           const x = OX + (c.pos % COLS) * CW + CW / 2;
           const y = OY + Math.floor(c.pos / COLS) * CH + CH / 2;
-          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 6;
-          ctx.beginPath(); ctx.arc(x, y, 42, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(x, y, 46, 0, Math.PI * 2); ctx.stroke();
         }
-        drawScorePills(ctx, players, (p) => `💡 ${countOwner(p.id)}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        if (teamMode) {
+          drawTeamScoreboard(ctx, `💡 ${countTeam("heroes")}`, `💡 ${countTeam("villains")}`, heroPlayers, villainPlayers, 30);
+        } else {
+          drawScorePills(ctx, players, (p) => `💡 ${countOwner(p.id)}`, 30);
+        }
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -253,9 +278,9 @@ const slingshot = {
       init() {
         elapsed = 0; shots = [];
         targets = [
-          { x: 300, y: 165, vx: 160, r: 34, val: 2 },
-          { x: 700, y: 245, vx: -200, r: 28, val: 3 },
-          { x: 900, y: 125, vx: -240, r: 22, val: 5 },
+          { x: 300, y: 165, vx: 160, r: 40, val: 2 },
+          { x: 700, y: 245, vx: -200, r: 34, val: 3 },
+          { x: 900, y: 125, vx: -240, r: 28, val: 5 },
         ];
         botStates = players.map(() => new ButtonState());
         launchers = players.map((p, idx) => {
@@ -286,7 +311,7 @@ const slingshot = {
           if (l.charging && inp.held) { l.charge = Math.min(1, l.charge + dt * 1.3); controls.setPadProgress(l.id, l.charge, "#fde047"); }
           else if (l.charging && !inp.held) {
             const spd = 480 + l.charge * 460;
-            shots.push({ x: l.x, y: l.y - 20, vx: Math.cos(l.angle) * spd, vy: Math.sin(l.angle) * spd, owner: l.id, color: l.color });
+            shots.push({ x: l.x, y: l.y - 24, vx: Math.cos(l.angle) * spd, vy: Math.sin(l.angle) * spd, owner: l.id, color: l.color });
             l.charging = false; l.charge = 0; sound.shoot(); controls.setPadProgress(l.id, 0);
           } else {
             l.sweep += dt * 2.0;
@@ -298,11 +323,11 @@ const slingshot = {
           s.x += s.vx * dt; s.y += s.vy * dt;
           let hit = false;
           for (const t of targets) {
-            if (dist(s.x, s.y, t.x, t.y) < t.r + 12) {
+            if (dist(s.x, s.y, t.x, t.y) < t.r + 14) {
               const l = launchers.find((x) => x.id === s.owner);
               if (l) l.score += t.val;
-              particles.burst(t.x, t.y, "#fde047", 12, 200, 6, 0.4);
-              floatText.add(`+${t.val}`, t.x, t.y - 20, "#fde047", 28, 0.7);
+              particles.burst(t.x, t.y, "#fde047", 12, 200, 7, 0.4);
+              floatText.add(`+${t.val}`, t.x, t.y - 22, "#fde047", 30, 0.7);
               sound.ding(); hit = true; break;
             }
           }
@@ -322,23 +347,26 @@ const slingshot = {
         for (const t of targets) {
           ctx.fillStyle = t.val >= 5 ? "#facc15" : "#ef4444"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 5;
           ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          if (t.val >= 5) drawStar(ctx, t.x, t.y, 14, 6, 5, "#fff", "#92400e");
-          else { ctx.fillStyle = "#fff"; ctx.font = '800 18px "Baloo 2", sans-serif'; ctx.textAlign = "center"; ctx.fillText(`+${t.val}`, t.x, t.y + 6); }
+          if (t.val >= 5) drawStar(ctx, t.x, t.y, 17, 7, 5, "#fff", "#92400e");
+          else { ctx.fillStyle = "#fff"; ctx.font = '800 24px "Baloo 2", sans-serif'; ctx.textAlign = "center"; ctx.fillText(`+${t.val}`, t.x, t.y + 8); }
         }
         for (const s of shots) {
-          ctx.fillStyle = s.color; ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(s.x, s.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = s.color; ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(s.x, s.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
         for (const l of launchers) {
+          drawTeamAura(ctx, l.x, l.y, 30, l);
           ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(l.angle);
-          ctx.strokeStyle = l.charging ? "#fde047" : l.color; ctx.lineWidth = 6;
-          ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(l.charging ? 44 + l.charge * 52 : 52, 0); ctx.stroke();
+          ctx.strokeStyle = l.charging ? "#fde047" : l.color; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(l.charging ? 48 + l.charge * 56 : 58, 0); ctx.stroke();
           ctx.restore();
-          ctx.fillStyle = l.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(l.x, l.y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = l.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.arc(l.x, l.y, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.font = "28px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(l.avatar, l.x, l.y + 1);
         }
-        drawScorePills(ctx, players, (p) => `🎯 ${launchers.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🎯 ${launchers.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -363,7 +391,7 @@ const icebounce = {
     const { players, botDifficulty, sound, particles, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
     const MAX_TIME = 34;
-    const bumpers = [{ x: CX - 180, y: CY, r: 34 }, { x: CX + 180, y: CY, r: 34 }, { x: CX, y: CY - 130, r: 28 }, { x: CX, y: CY + 130, r: 28 }];
+    const bumpers = [{ x: CX - 180, y: CY, r: 38 }, { x: CX + 180, y: CY, r: 38 }, { x: CX, y: CY - 130, r: 32 }, { x: CX, y: CY + 130, r: 32 }];
     let gems = [];
     let sliders = [];
     let elapsed = 0;
@@ -371,7 +399,7 @@ const icebounce = {
     let botStates = [];
 
     function spawnGem() {
-      gems.push({ x: 140 + Math.random() * (ARENA_W - 280), y: 110 + Math.random() * (ARENA_H - 220), r: 16 });
+      gems.push({ x: 140 + Math.random() * (ARENA_W - 280), y: 110 + Math.random() * (ARENA_H - 220), r: 20 });
     }
 
     return {
@@ -382,7 +410,7 @@ const icebounce = {
         sliders = players.map((p, idx) => {
           const a = (idx / players.length) * Math.PI * 2 + Math.PI / 4;
           controls.setPadEliminated(p.id, false);
-          return { ...p, x: CX + Math.cos(a) * 280, y: CY + Math.sin(a) * 200, vx: 0, vy: 0, r: 24, angle: a + Math.PI, spinDir: idx % 2 === 0 ? 1 : -1, charging: false, charge: 0, score: 0 };
+          return { ...p, x: CX + Math.cos(a) * 280, y: CY + Math.sin(a) * 200, vx: 0, vy: 0, r: 30, angle: a + Math.PI, spinDir: idx % 2 === 0 ? 1 : -1, charging: false, charge: 0, score: 0 };
         });
       },
       update(dt, inputs) {
@@ -451,23 +479,24 @@ const icebounce = {
           ctx.beginPath(); ctx.arc(bm.x, bm.y, bm.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
         for (const g of gems) {
-          ctx.font = "28px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "36px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText("💎", g.x, g.y);
         }
         for (const s of sliders) {
+          drawTeamAura(ctx, s.x, s.y, s.r, s);
           if (Math.hypot(s.vx, s.vy) < 90 || s.charging) {
             ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.angle);
-            ctx.strokeStyle = s.charging ? "#fde047" : s.color; ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.moveTo(s.r + 4, 0); ctx.lineTo(s.charging ? s.r + 30 + s.charge * 60 : s.r + 34, 0); ctx.stroke();
+            ctx.strokeStyle = s.charging ? "#fde047" : s.color; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(s.r + 5, 0); ctx.lineTo(s.charging ? s.r + 34 + s.charge * 64 : s.r + 38, 0); ctx.stroke();
             ctx.restore();
           }
-          ctx.fillStyle = s.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
+          ctx.fillStyle = s.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4.5;
           ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.font = "22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "29px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(s.avatar, s.x, s.y + 1);
         }
-        drawScorePills(ctx, players, (p) => `💎 ${sliders.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `💎 ${sliders.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };

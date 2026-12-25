@@ -9,9 +9,11 @@ import {
   roundRect,
   drawHudBadge,
   drawScorePills,
+  drawTeamScoreboard,
+  drawTeamAura,
   drawStar,
 } from "../engine.js";
-import { DIFFICULTY_PARAMS } from "../config.js";
+import { DIFFICULTY_PARAMS, isSameTeam, countAliveTeams, getTeamMembers } from "../config.js";
 import { ButtonState } from "../controls.js";
 
 const CX = ARENA_W / 2;
@@ -41,16 +43,19 @@ const planes = {
     <circle cx="52" cy="34" r="5" fill="#fde047"/>
   </svg>`,
   create(api) {
-    const { players, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
+    const { players, teamMode, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
+    const heroPlayers = teamMode ? getTeamMembers(players, "heroes") : [];
+    const villainPlayers = teamMode ? getTeamMembers(players, "villains") : [];
     const MAX_TIME = 38;
-    const WIN_KO = 5;
+    const WIN_KO = teamMode ? 6 : 5;
     let units = [];
     let bullets = [];
     let clouds = [];
     let botStates = [];
     let elapsed = 0;
     let finished = false;
+    const teamKOs = { heroes: 0, villains: 0 };
 
     function spawnUnit(u) {
       const sp = corners[u.id];
@@ -66,8 +71,8 @@ const planes = {
       if (u.reload > 0) return;
       u.reload = 0.34;
       bullets.push({
-        x: u.x + Math.cos(u.angle) * 26,
-        y: u.y + Math.sin(u.angle) * 26,
+        x: u.x + Math.cos(u.angle) * 32,
+        y: u.y + Math.sin(u.angle) * 32,
         vx: Math.cos(u.angle) * 560,
         vy: Math.sin(u.angle) * 560,
         owner: u.id,
@@ -81,6 +86,8 @@ const planes = {
       init() {
         elapsed = 0;
         bullets = [];
+        teamKOs.heroes = 0;
+        teamKOs.villains = 0;
         clouds = Array.from({ length: 7 }, (_, i) => ({
           x: (i * 190 + 90) % ARENA_W,
           y: 120 + (i * 93) % 480,
@@ -89,7 +96,7 @@ const planes = {
         }));
         botStates = players.map(() => new ButtonState());
         units = players.map((p) => {
-          const u = { ...p, x: 0, y: 0, r: 20, angle: 0, spinDir: -1, invuln: 1.2, reload: 0.3, ko: 0, deaths: 0 };
+          const u = { ...p, x: 0, y: 0, r: 26, angle: 0, spinDir: -1, invuln: 1.2, reload: 0.3, ko: 0, deaths: 0 };
           spawnUnit(u);
           controls.setPadEliminated(p.id, false);
           return u;
@@ -110,6 +117,7 @@ const planes = {
             let bd = Infinity;
             for (const o of units) {
               if (o.id === u.id) continue;
+              if (teamMode && isSameTeam(u, o)) continue;
               const d = dist(u.x, u.y, o.x, o.y);
               if (d < bd) { bd = d; target = o; }
             }
@@ -136,7 +144,7 @@ const planes = {
           if (u.y < -20) u.y = ARENA_H + 20;
           if (u.y > ARENA_H + 20) u.y = -20;
           if (Math.random() < 0.28) {
-            particles.trail(u.x - Math.cos(u.angle) * 20, u.y - Math.sin(u.angle) * 20, "rgba(255,255,255,0.55)", 4.5, 0.32);
+            particles.trail(u.x - Math.cos(u.angle) * 24, u.y - Math.sin(u.angle) * 24, "rgba(255,255,255,0.55)", 5.5, 0.32);
           }
           controls.setPadProgress(u.id, u.reload <= 0 ? 1 : 1 - u.reload / 0.34, "#fde047");
         });
@@ -150,15 +158,19 @@ const planes = {
             bullets.splice(i, 1);
             continue;
           }
+          const shooter = units.find((x) => x.id === b.owner);
           for (const u of units) {
             if (u.id === b.owner || u.invuln > 0) continue;
+            if (teamMode && isSameTeam(shooter, u)) continue;
             if (dist(b.x, b.y, u.x, u.y) < u.r + 8) {
-              const shooter = units.find((x) => x.id === b.owner);
-              if (shooter) shooter.ko += 1;
+              if (shooter) {
+                shooter.ko += 1;
+                if (teamMode && shooter.team) teamKOs[shooter.team] += 1;
+              }
               u.deaths += 1;
-              particles.burst(u.x, u.y, u.color, 18, 250, 7, 0.5);
-              particles.ring(u.x, u.y, "#fde047", 54, 0.35, 6);
-              floatText.add("HIT!", u.x, u.y - 18, "#fde047", 28, 0.8);
+              particles.burst(u.x, u.y, u.color, 18, 250, 8, 0.5);
+              particles.ring(u.x, u.y, "#fde047", 62, 0.35, 6);
+              floatText.add("HIT!", u.x, u.y - 22, "#fde047", 30, 0.8);
               sound.explode();
               shake(6, 0.16);
               spawnUnit(u);
@@ -168,13 +180,21 @@ const planes = {
           }
         }
 
-        if (elapsed >= MAX_TIME || units.some((u) => u.ko >= WIN_KO)) {
+        const winHit = teamMode ? teamKOs.heroes >= WIN_KO || teamKOs.villains >= WIN_KO : units.some((u) => u.ko >= WIN_KO);
+        if (elapsed >= MAX_TIME || winHit) {
           finished = true;
+          const teamSummary = teamMode
+            ? {
+                heroes: { score: teamKOs.heroes, tiebreak: 0, statText: `${teamKOs.heroes} KO` },
+                villains: { score: teamKOs.villains, tiebreak: 0, statText: `${teamKOs.villains} KO` },
+              }
+            : null;
           finish(
             players.map((p) => {
               const u = units.find((x) => x.id === p.id);
               return { id: p.id, score: u.ko, tiebreak: -u.deaths, statText: `${u.ko} KO` };
-            })
+            }),
+            teamSummary
           );
         }
       },
@@ -196,35 +216,40 @@ const planes = {
         for (const b of bullets) {
           ctx.fillStyle = "#fde047";
           ctx.strokeStyle = "#1d2433";
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, 5.5, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, 7.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
         for (const u of units) {
+          drawTeamAura(ctx, u.x, u.y, u.r + 3, u);
           ctx.save();
           ctx.translate(u.x, u.y);
           ctx.rotate(u.angle);
           if (u.invuln > 0 && Math.floor(u.invuln * 12) % 2 === 0) ctx.globalAlpha = 0.55;
           ctx.fillStyle = u.color;
           ctx.strokeStyle = "#1d2433";
-          ctx.lineWidth = 3;
-          roundRect(ctx, -20, -7, 42, 14, 7);
+          ctx.lineWidth = 3.5;
+          roundRect(ctx, -26, -9, 54, 18, 9);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = "#fffdf8";
-          roundRect(ctx, -4, -22, 12, 44, 5);
+          roundRect(ctx, -5, -28, 15, 56, 6);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = "#fde047";
           ctx.beginPath();
-          ctx.arc(22, 0, 4, 0, Math.PI * 2);
+          ctx.arc(28, 0, 5.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
-        drawScorePills(ctx, players, (p) => `✈ ${units.find((x) => x.id === p.id).ko}`, 24);
-        drawHudBadge(ctx, `First to ${WIN_KO} · ${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        if (teamMode) {
+          drawTeamScoreboard(ctx, `✈ ${teamKOs.heroes}`, `✈ ${teamKOs.villains}`, heroPlayers, villainPlayers, 30);
+        } else {
+          drawScorePills(ctx, players, (p) => `✈ ${units.find((x) => x.id === p.id).ko}`, 30);
+        }
+        drawHudBadge(ctx, `First to ${WIN_KO} · ${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -247,8 +272,10 @@ const space = {
     <circle cx="32" cy="30" r="6" fill="#38bdf8" stroke="#1e3a8a" stroke-width="2.5"/>
   </svg>`,
   create(api) {
-    const { players, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
+    const { players, teamMode, teams, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
+    const heroPlayers = teamMode ? getTeamMembers(players, "heroes") : [];
+    const villainPlayers = teamMode ? getTeamMembers(players, "villains") : [];
     const TOTAL_ROUNDS = 3;
     const ROUND_LIMIT = 24;
     let round = 1;
@@ -262,6 +289,8 @@ const space = {
     let botStates = [];
     const wins = {};
     const kos = {};
+    const teamWins = { heroes: 0, villains: 0 };
+    const teamKOs = { heroes: 0, villains: 0 };
     players.forEach((p) => { wins[p.id] = 0; kos[p.id] = 0; });
 
     function startRound() {
@@ -277,7 +306,7 @@ const space = {
       ships = players.map((p) => {
         const sp = corners[p.id];
         controls.setPadEliminated(p.id, false);
-        return { ...p, x: sp.x, y: sp.y, vx: 0, vy: 0, r: 20, angle: sp.a, spinDir: p.id % 2 === 0 ? 1 : -1, reload: 0.25, alive: true };
+        return { ...p, x: sp.x, y: sp.y, vx: 0, vy: 0, r: 26, angle: sp.a, spinDir: p.id % 2 === 0 ? 1 : -1, reload: 0.25, alive: true };
       });
     }
 
@@ -298,7 +327,16 @@ const space = {
           if (roundEndDelay <= 0) {
             if (round >= TOTAL_ROUNDS) {
               finished = true;
-              finish(players.map((p) => ({ id: p.id, score: wins[p.id], tiebreak: kos[p.id], statText: `${wins[p.id]} win · ${kos[p.id]} KO` })));
+              const teamSummary = teamMode
+                ? {
+                    heroes: { score: teamWins.heroes, tiebreak: teamKOs.heroes, statText: `${teamWins.heroes} win${teamWins.heroes === 1 ? "" : "s"} · ${teamKOs.heroes} KO` },
+                    villains: { score: teamWins.villains, tiebreak: teamKOs.villains, statText: `${teamWins.villains} win${teamWins.villains === 1 ? "" : "s"} · ${teamKOs.villains} KO` },
+                  }
+                : null;
+              finish(
+                players.map((p) => ({ id: p.id, score: wins[p.id], tiebreak: kos[p.id], statText: `${wins[p.id]} win · ${kos[p.id]} KO` })),
+                teamSummary
+              );
             } else {
               round += 1;
               startRound();
@@ -312,7 +350,7 @@ const space = {
           let inp;
           if (s.isBot) {
             const bst = botStates[idx];
-            const foe = ships.find((o) => o.id !== s.id && o.alive);
+            const foe = ships.find((o) => o.id !== s.id && o.alive && (!teamMode || !isSameTeam(s, o)));
             const ad = foe ? Math.abs(angleDiff(s.angle, Math.atan2(foe.y - s.y, foe.x - s.x))) : 1;
             const want = ad < 0.22 + diff.aimSpread * 0.5 && s.reload <= 0 ? !bst.held : Math.random() < 0.35;
             bst.setHeld(want, dt);
@@ -324,14 +362,14 @@ const space = {
           s.reload = Math.max(0, s.reload - dt);
           if (inp.justPressed && s.reload <= 0) {
             s.reload = 0.38;
-            lasers.push({ x: s.x + Math.cos(s.angle) * 26, y: s.y + Math.sin(s.angle) * 26, vx: Math.cos(s.angle) * 560, vy: Math.sin(s.angle) * 560, owner: s.id, color: s.color, life: 2.0 });
+            lasers.push({ x: s.x + Math.cos(s.angle) * 30, y: s.y + Math.sin(s.angle) * 30, vx: Math.cos(s.angle) * 560, vy: Math.sin(s.angle) * 560, owner: s.id, color: s.color, life: 2.0 });
             sound.shoot();
           }
           if (inp.justReleased) s.spinDir *= -1;
           if (inp.held) {
             s.vx += Math.cos(s.angle) * 420 * dt;
             s.vy += Math.sin(s.angle) * 420 * dt;
-            particles.trail(s.x - Math.cos(s.angle) * 20, s.y - Math.sin(s.angle) * 20, "#fde047", 5, 0.2);
+            particles.trail(s.x - Math.cos(s.angle) * 24, s.y - Math.sin(s.angle) * 24, "#fde047", 6, 0.2);
           } else {
             s.angle += s.spinDir * 3.0 * dt;
           }
@@ -358,14 +396,17 @@ const space = {
             lasers.splice(i, 1);
             continue;
           }
+          const shooter = ships.find((x) => x.id === l.owner);
           for (const s of ships) {
             if (!s.alive || s.id === l.owner) continue;
+            if (teamMode && isSameTeam(shooter, s)) continue;
             if (dist(l.x, l.y, s.x, s.y) < s.r + 7) {
               s.alive = false;
               controls.setPadEliminated(s.id, true);
               kos[l.owner] = (kos[l.owner] || 0) + 1;
-              particles.burst(s.x, s.y, s.color, 18, 280, 7, 0.55);
-              floatText.add("ZAP!", s.x, s.y - 16, "#fde047", 28, 0.8);
+              if (teamMode && shooter?.team) teamKOs[shooter.team] += 1;
+              particles.burst(s.x, s.y, s.color, 18, 280, 8, 0.55);
+              floatText.add("ZAP!", s.x, s.y - 20, "#fde047", 30, 0.8);
               sound.explode();
               shake(7, 0.18);
               lasers.splice(i, 1);
@@ -374,17 +415,41 @@ const space = {
           }
         }
 
-        const alive = ships.filter((s) => s.alive);
-        if (alive.length <= 1 || roundTimer >= ROUND_LIMIT) {
-          if (alive.length === 1) {
-            wins[alive[0].id] += 1;
-            floatText.add(`${alive[0].avatar} ${alive[0].displayName || alive[0].name} Wins!`, CX, CY, alive[0].color, 44, 1.3);
-            particles.confetti(alive[0].x, alive[0].y, 26);
-            sound.lap();
-          } else {
-            floatText.add("Draw Round!", CX, CY, "#fde047", 40, 1.2);
+        if (teamMode) {
+          const aliveTeams = countAliveTeams(ships);
+          if (aliveTeams.size <= 1 || roundTimer >= ROUND_LIMIT) {
+            let winTeam = null;
+            if (aliveTeams.size === 1) winTeam = Array.from(aliveTeams)[0];
+            else if (aliveTeams.size > 1) {
+              const ha = ships.filter((s) => s.alive && s.team === "heroes").length;
+              const va = ships.filter((s) => s.alive && s.team === "villains").length;
+              winTeam = ha > va ? "heroes" : va > ha ? "villains" : null;
+            }
+            if (winTeam) {
+              teamWins[winTeam] += 1;
+              ships.filter((s) => s.team === winTeam).forEach((s) => { wins[s.id] += 1; });
+              const tm = teams[winTeam];
+              floatText.add(`${tm.icon} ${tm.name} Win!`, CX, CY, tm.bright, 42, 1.3);
+              particles.confetti(CX, CY, 30);
+              sound.lap();
+            } else {
+              floatText.add("Draw Round!", CX, CY, "#fde047", 40, 1.2);
+            }
+            roundEndDelay = 1.4;
           }
-          roundEndDelay = 1.4;
+        } else {
+          const alive = ships.filter((s) => s.alive);
+          if (alive.length <= 1 || roundTimer >= ROUND_LIMIT) {
+            if (alive.length === 1) {
+              wins[alive[0].id] += 1;
+              floatText.add(`${alive[0].avatar} ${alive[0].displayName || alive[0].name} Wins!`, CX, CY, alive[0].color, 44, 1.3);
+              particles.confetti(alive[0].x, alive[0].y, 26);
+              sound.lap();
+            } else {
+              floatText.add("Draw Round!", CX, CY, "#fde047", 40, 1.2);
+            }
+            roundEndDelay = 1.4;
+          }
         }
       },
       render(ctx) {
@@ -403,33 +468,38 @@ const space = {
         }
         for (const l of lasers) {
           ctx.strokeStyle = l.color;
-          ctx.lineWidth = 6;
+          ctx.lineWidth = 7;
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(l.x, l.y);
-          ctx.lineTo(l.x - l.vx * 0.03, l.y - l.vy * 0.03);
+          ctx.lineTo(l.x - l.vx * 0.032, l.y - l.vy * 0.032);
           ctx.stroke();
         }
         for (const s of ships) {
           if (!s.alive) continue;
+          drawTeamAura(ctx, s.x, s.y, s.r + 3, s);
           ctx.save();
           ctx.translate(s.x, s.y);
           ctx.rotate(s.angle);
           ctx.fillStyle = s.color;
           ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
-          ctx.moveTo(22, 0);
-          ctx.lineTo(-16, -15);
-          ctx.lineTo(-10, 0);
-          ctx.lineTo(-16, 15);
+          ctx.moveTo(28, 0);
+          ctx.lineTo(-20, -19);
+          ctx.lineTo(-12, 0);
+          ctx.lineTo(-20, 19);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
           ctx.restore();
         }
-        drawScorePills(ctx, players, (p) => `★ ${wins[p.id]}`, 24);
-        drawHudBadge(ctx, `Round ${round}/${TOTAL_ROUNDS} · ${Math.max(0, Math.ceil(ROUND_LIMIT - roundTimer))}s`, CX, ARENA_H - 22);
+        if (teamMode) {
+          drawTeamScoreboard(ctx, `★ ${teamWins.heroes}`, `★ ${teamWins.villains}`, heroPlayers, villainPlayers, 30);
+        } else {
+          drawScorePills(ctx, players, (p) => `★ ${wins[p.id]}`, 30);
+        }
+        drawHudBadge(ctx, `Round ${round}/${TOTAL_ROUNDS} · ${Math.max(0, Math.ceil(ROUND_LIMIT - roundTimer))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -452,8 +522,10 @@ const chase = {
     <circle cx="32" cy="39" r="4" fill="#ef4444"/>
   </svg>`,
   create(api) {
-    const { players, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
+    const { players, teamMode, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
+    const heroPlayers = teamMode ? getTeamMembers(players, "heroes") : [];
+    const villainPlayers = teamMode ? getTeamMembers(players, "villains") : [];
     const MAX_TIME = 38;
     const WIN_SCORE = 15;
     let runners = [];
@@ -469,6 +541,10 @@ const chase = {
       { x: ARENA_W - 440, y: ARENA_H - 250, w: 120, h: 40 },
     ];
 
+    function teamScore(teamId) {
+      return runners.filter((r) => r.team === teamId).reduce((a, b) => a + b.score, 0);
+    }
+
     return {
       init() {
         elapsed = 0;
@@ -478,7 +554,7 @@ const chase = {
         runners = players.map((p) => {
           const sp = corners[p.id];
           controls.setPadEliminated(p.id, false);
-          return { ...p, x: sp.x, y: sp.y, vx: 0, vy: 0, r: 24, angle: sp.a, spinDir: p.id % 2 === 0 ? 1 : -1, score: 0, dashCd: 0 };
+          return { ...p, x: sp.x, y: sp.y, vx: 0, vy: 0, r: 30, angle: sp.a, spinDir: p.id % 2 === 0 ? 1 : -1, score: 0, dashCd: 0 };
         });
       },
       update(dt, inputs) {
@@ -492,11 +568,17 @@ const chase = {
           let inp;
           if (r.isBot) {
             const bst = botStates[idx];
-            let targetAngle;
+            let targetAngle = 0;
             if (r.id === crownOwner) {
-              const nearest = runners.filter((o) => o.id !== r.id).sort((a, b) => dist(r.x, r.y, a.x, a.y) - dist(r.x, r.y, b.x, b.y))[0];
-              targetAngle = Math.atan2(r.y - nearest.y, r.x - nearest.x);
-            } else {
+              const foes = runners.filter((o) => o.id !== r.id && (!teamMode || !isSameTeam(r, o)));
+              const nearest = (foes.length ? foes : runners.filter((o) => o.id !== r.id)).sort((a, b) => dist(r.x, r.y, a.x, a.y) - dist(r.x, r.y, b.x, b.y))[0];
+              targetAngle = nearest ? Math.atan2(r.y - nearest.y, r.x - nearest.x) : r.angle;
+            } else if (teamMode && owner && isSameTeam(r, owner)) {
+              // Defend crown-holding teammate by intercepting nearest enemy
+              const foes = runners.filter((o) => !isSameTeam(r, o));
+              const nearestFoe = foes.sort((a, b) => dist(owner.x, owner.y, a.x, a.y) - dist(owner.x, owner.y, b.x, b.y))[0];
+              targetAngle = nearestFoe ? Math.atan2(nearestFoe.y - r.y, nearestFoe.x - r.x) : r.angle;
+            } else if (owner) {
               targetAngle = Math.atan2(owner.y - r.y, owner.x - r.x);
             }
             const want = Math.abs(angleDiff(r.angle, targetAngle)) < 0.35 + (1 - diff.skill) * 0.25;
@@ -523,10 +605,11 @@ const chase = {
             r.vx *= Math.pow(0.86, dt * 60);
             r.vy *= Math.pow(0.86, dt * 60);
           }
-          r.x = clamp(r.x + r.vx * dt, 70, ARENA_W - 70);
-          r.y = clamp(r.y + r.vy * dt, 70, ARENA_H - 70);
+          r.x = clamp(r.x + r.vx * dt, 76, ARENA_W - 76);
+          r.y = clamp(r.y + r.vy * dt, 76, ARENA_H - 76);
           for (const bl of blocks) resolveCircleRect(r, bl, 0.3);
-          controls.setPadProgress(r.id, r.score / WIN_SCORE, "#facc15");
+          const prog = teamMode ? teamScore(r.team) / WIN_SCORE : r.score / WIN_SCORE;
+          controls.setPadProgress(r.id, prog, "#facc15");
         });
 
         for (let i = 0; i < runners.length; i++) {
@@ -535,23 +618,36 @@ const chase = {
             const b = runners[j];
             const hit = resolveCircleCircle(a, b, 0.9);
             if (hit > 10 && crownCd <= 0 && (a.id === crownOwner || b.id === crownOwner)) {
+              if (teamMode && isSameTeam(a, b)) continue;
               const thief = a.id === crownOwner ? b : a;
               crownOwner = thief.id;
               crownCd = 0.9;
-              particles.ring(thief.x, thief.y, "#facc15", 64, 0.35, 6);
-              floatText.add("👑 STOLEN!", thief.x, thief.y - 26, "#facc15", 26, 0.8);
+              particles.ring(thief.x, thief.y, "#facc15", 70, 0.35, 6);
+              floatText.add("👑 STOLEN!", thief.x, thief.y - 32, "#facc15", 30, 0.8);
               sound.ding();
               shake(5, 0.14);
             }
           }
         }
 
-        if (elapsed >= MAX_TIME || runners.some((r) => r.score >= WIN_SCORE)) {
+        const hs = teamMode ? teamScore("heroes") : 0;
+        const vs = teamMode ? teamScore("villains") : 0;
+        const won = teamMode ? hs >= WIN_SCORE || vs >= WIN_SCORE : runners.some((r) => r.score >= WIN_SCORE);
+        if (elapsed >= MAX_TIME || won) {
           finished = true;
-          finish(players.map((p) => {
-            const r = runners.find((x) => x.id === p.id);
-            return { id: p.id, score: Math.round(r.score * 10), tiebreak: 0, statText: `${r.score.toFixed(1)}s` };
-          }));
+          const teamSummary = teamMode
+            ? {
+                heroes: { score: Math.round(hs * 10), tiebreak: 0, statText: `${hs.toFixed(1)}s` },
+                villains: { score: Math.round(vs * 10), tiebreak: 0, statText: `${vs.toFixed(1)}s` },
+              }
+            : null;
+          finish(
+            players.map((p) => {
+              const r = runners.find((x) => x.id === p.id);
+              return { id: p.id, score: Math.round(r.score * 10), tiebreak: 0, statText: `${r.score.toFixed(1)}s` };
+            }),
+            teamSummary
+          );
         }
       },
       render(ctx) {
@@ -566,32 +662,40 @@ const chase = {
           ctx.fill();
         }
         for (const r of runners) {
+          drawTeamAura(ctx, r.x, r.y, r.r, r);
           ctx.save();
           ctx.translate(r.x, r.y);
           ctx.rotate(r.angle);
           ctx.strokeStyle = r.color;
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 5;
           ctx.beginPath();
-          ctx.moveTo(r.r + 4, 0);
-          ctx.lineTo(r.r + 22, 0);
+          ctx.moveTo(r.r + 5, 0);
+          ctx.lineTo(r.r + 26, 0);
           ctx.stroke();
           ctx.rotate(-r.angle);
           ctx.fillStyle = r.color;
           ctx.strokeStyle = r.id === crownOwner ? "#facc15" : "#fff";
-          ctx.lineWidth = r.id === crownOwner ? 6 : 4;
+          ctx.lineWidth = r.id === crownOwner ? 7 : 4.5;
           ctx.beginPath();
           ctx.arc(0, 0, r.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.font = "22px sans-serif";
+          ctx.font = "28px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(r.avatar, 0, 1);
-          if (r.id === crownOwner) ctx.fillText("👑", 0, -r.r - 12);
+          if (r.id === crownOwner) {
+            ctx.font = "32px sans-serif";
+            ctx.fillText("👑", 0, -r.r - (teamMode ? 36 : 16));
+          }
           ctx.restore();
         }
-        drawScorePills(ctx, players, (p) => `👑 ${runners.find((x) => x.id === p.id).score.toFixed(1)}s`, 24);
-        drawHudBadge(ctx, `First to ${WIN_SCORE}s · ${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        if (teamMode) {
+          drawTeamScoreboard(ctx, `👑 ${teamScore("heroes").toFixed(1)}s`, `👑 ${teamScore("villains").toFixed(1)}s`, heroPlayers, villainPlayers, 30);
+        } else {
+          drawScorePills(ctx, players, (p) => `👑 ${runners.find((x) => x.id === p.id).score.toFixed(1)}s`, 30);
+        }
+        drawHudBadge(ctx, `First to ${WIN_SCORE}s · ${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -614,8 +718,10 @@ const paint = {
     <path d="M54 21H58V35H32V52" stroke="#831843" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`,
   create(api) {
-    const { players, botDifficulty, sound, particles, floatText, controls, finish } = api;
+    const { players, teamMode, botDifficulty, sound, particles, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
+    const heroPlayers = teamMode ? getTeamMembers(players, "heroes") : [];
+    const villainPlayers = teamMode ? getTeamMembers(players, "villains") : [];
     const COLS = 20;
     const ROWS = 12;
     const OX = 100;
@@ -637,6 +743,10 @@ const paint = {
       return c;
     }
 
+    function countTeamTiles(teamId) {
+      return players.filter((p) => p.team === teamId).reduce((acc, p) => acc + countTiles(p.id), 0);
+    }
+
     return {
       init() {
         grid = new Array(COLS * ROWS).fill(-1);
@@ -656,7 +766,7 @@ const paint = {
         bombTimer -= dt;
         if (bombTimer <= 0 && bombs.length < 2) {
           bombTimer = 6;
-          bombs.push({ x: OX + 80 + Math.random() * (ARENA_W - OX * 2 - 160), y: OY + 80 + Math.random() * (ARENA_H - OY * 2 - 160), r: 22 });
+          bombs.push({ x: OX + 80 + Math.random() * (ARENA_W - OX * 2 - 160), y: OY + 80 + Math.random() * (ARENA_H - OY * 2 - 160), r: 26 });
         }
         rollers.forEach((r, idx) => {
           let inp;
@@ -681,7 +791,7 @@ const paint = {
 
           for (let bi = bombs.length - 1; bi >= 0; bi--) {
             const b = bombs[bi];
-            if (dist(r.x, r.y, b.x, b.y) < 34) {
+            if (dist(r.x, r.y, b.x, b.y) < 38) {
               const bx = Math.floor((b.x - OX) / TW);
               const by = Math.floor((b.y - OY) / TH);
               for (let dy = -2; dy <= 2; dy++) {
@@ -692,7 +802,7 @@ const paint = {
                 }
               }
               particles.burst(b.x, b.y, r.color, 20, 260, 8, 0.55);
-              floatText.add("SPLASH!", b.x, b.y - 16, r.color, 28, 0.8);
+              floatText.add("SPLASH!", b.x, b.y - 16, r.color, 30, 0.8);
               sound.splash();
               bombs.splice(bi, 1);
             }
@@ -702,10 +812,21 @@ const paint = {
 
         if (elapsed >= MAX_TIME) {
           finished = true;
-          finish(players.map((p) => {
-            const c = countTiles(p.id);
-            return { id: p.id, score: c, tiebreak: 0, statText: `${c} tiles` };
-          }));
+          const ht = teamMode ? countTeamTiles("heroes") : 0;
+          const vt = teamMode ? countTeamTiles("villains") : 0;
+          const teamSummary = teamMode
+            ? {
+                heroes: { score: ht, tiebreak: 0, statText: `${ht} tiles` },
+                villains: { score: vt, tiebreak: 0, statText: `${vt} tiles` },
+              }
+            : null;
+          finish(
+            players.map((p) => {
+              const c = countTiles(p.id);
+              return { id: p.id, score: c, tiebreak: 0, statText: `${c} tiles` };
+            }),
+            teamSummary
+          );
         }
       },
       render(ctx) {
@@ -727,29 +848,34 @@ const paint = {
           ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.font = "22px sans-serif";
+          ctx.font = "28px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText("💣", b.x, b.y + 1);
         }
         for (const r of rollers) {
+          drawTeamAura(ctx, r.x, r.y, 26, r);
           ctx.save();
           ctx.translate(r.x, r.y);
           ctx.fillStyle = r.color;
           ctx.strokeStyle = "#fff";
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 4.5;
           ctx.beginPath();
-          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.arc(0, 0, 26, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.font = "20px sans-serif";
+          ctx.font = "28px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(r.avatar, 0, 1);
           ctx.restore();
         }
-        drawScorePills(ctx, players, (p) => `🎨 ${countTiles(p.id)}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        if (teamMode) {
+          drawTeamScoreboard(ctx, `🎨 ${countTeamTiles("heroes")}`, `🎨 ${countTeamTiles("villains")}`, heroPlayers, villainPlayers, 30);
+        } else {
+          drawScorePills(ctx, players, (p) => `🎨 ${countTiles(p.id)}`, 30);
+        }
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -772,7 +898,7 @@ const coincars = {
     <text x="32" y="40" text-anchor="middle" font-size="26" font-weight="900" fill="#92400e">$</text>
   </svg>`,
   create(api) {
-    const { players, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
+    const { players, teamMode, botDifficulty, sound, particles, shake, floatText, controls, finish } = api;
     const diff = DIFFICULTY_PARAMS[botDifficulty] || DIFFICULTY_PARAMS.normal;
     const MAX_TIME = 35;
     let cars = [];
@@ -786,7 +912,7 @@ const coincars = {
       coins.push({
         x: 110 + Math.random() * (ARENA_W - 220),
         y: 95 + Math.random() * (ARENA_H - 190),
-        r: val > 1 ? 20 : 13,
+        r: val > 1 ? 25 : 17,
         val,
       });
     }
@@ -801,7 +927,7 @@ const coincars = {
         cars = players.map((p) => {
           const sp = corners[p.id];
           controls.setPadEliminated(p.id, false);
-          return { ...p, x: sp.x, y: sp.y, vx: 0, vy: 0, r: 22, angle: sp.a, spinDir: p.id % 2 === 0 ? 1 : -1, coins: 0, hitCd: 0 };
+          return { ...p, x: sp.x, y: sp.y, vx: 0, vy: 0, r: 28, angle: sp.a, spinDir: p.id % 2 === 0 ? 1 : -1, coins: 0, hitCd: 0 };
         });
       },
       update(dt, inputs) {
@@ -834,12 +960,12 @@ const coincars = {
             c.vx *= Math.pow(0.9, dt * 60);
             c.vy *= Math.pow(0.9, dt * 60);
           }
-          c.x = clamp(c.x + c.vx * dt, 64, ARENA_W - 64);
-          c.y = clamp(c.y + c.vy * dt, 64, ARENA_H - 64);
+          c.x = clamp(c.x + c.vx * dt, 70, ARENA_W - 70);
+          c.y = clamp(c.y + c.vy * dt, 70, ARENA_H - 70);
           for (let i = coins.length - 1; i >= 0; i--) {
             if (dist(c.x, c.y, coins[i].x, coins[i].y) < c.r + coins[i].r + 6) {
               c.coins += coins[i].val;
-              floatText.add(`+${coins[i].val}`, coins[i].x, coins[i].y - 12, "#facc15", coins[i].val > 1 ? 28 : 20, 0.65);
+              floatText.add(`+${coins[i].val}`, coins[i].x, coins[i].y - 14, "#facc15", coins[i].val > 1 ? 30 : 24, 0.65);
               particles.spark(coins[i].x, coins[i].y, "#fde047", 6, 130);
               sound.eat();
               coins.splice(i, 1);
@@ -855,8 +981,10 @@ const coincars = {
             if (hit > 140 && a.hitCd <= 0 && b.hitCd <= 0) {
               a.hitCd = 0.7;
               b.hitCd = 0.7;
-              if (a.coins > 0) { a.coins -= 1; spawnCoin(1); }
-              if (b.coins > 0) { b.coins -= 1; spawnCoin(1); }
+              if (!teamMode || !isSameTeam(a, b)) {
+                if (a.coins > 0) { a.coins -= 1; spawnCoin(1); }
+                if (b.coins > 0) { b.coins -= 1; spawnCoin(1); }
+              }
               sound.bump(0.8);
               shake(5, 0.12);
             }
@@ -879,29 +1007,30 @@ const coincars = {
         for (const co of coins) {
           ctx.fillStyle = co.val > 1 ? "#f97316" : "#facc15";
           ctx.strokeStyle = "#78350f";
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
           ctx.arc(co.x, co.y, co.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          if (co.val > 1) drawStar(ctx, co.x, co.y, 10, 5, 5, "#fff7d6", "#78350f");
+          if (co.val > 1) drawStar(ctx, co.x, co.y, 13, 6, 5, "#fff7d6", "#78350f");
         }
         for (const c of cars) {
+          drawTeamAura(ctx, c.x, c.y, c.r + 2, c);
           ctx.save();
           ctx.translate(c.x, c.y);
           ctx.rotate(c.angle);
           ctx.fillStyle = c.color;
           ctx.strokeStyle = "#1d2433";
-          ctx.lineWidth = 3;
-          roundRect(ctx, -22, -16, 44, 32, 9);
+          ctx.lineWidth = 3.5;
+          roundRect(ctx, -28, -20, 56, 40, 10);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = "#fff";
-          ctx.fillRect(6, -10, 10, 20);
+          ctx.fillRect(8, -12, 12, 24);
           ctx.restore();
         }
-        drawScorePills(ctx, players, (p) => `🪙 ${cars.find((x) => x.id === p.id).coins}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🪙 ${cars.find((x) => x.id === p.id).coins}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };
@@ -918,6 +1047,7 @@ const spike = {
   controlHint: "Tap to flap upward",
   accent: "#f43f5e",
   category: "action",
+  teamScoring: "placement",
   padLabel: "FLAP",
   iconSvg: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <polygon points="32,8 54,52 10,52" fill="#f43f5e" stroke="#4c0519" stroke-width="4" stroke-linejoin="round"/>
@@ -1036,9 +1166,9 @@ const spike = {
             b.x = R - b.r; b.vx = -Math.abs(b.vx); b.score += 1; rollSpikes("left"); sound.bounce();
           }
 
-          if (candy && dist(b.x, b.y, candy.x, candy.y) < b.r + 18) {
+          if (candy && dist(b.x, b.y, candy.x, candy.y) < b.r + 22) {
             b.score += 2;
-            floatText.add("+2🍬", candy.x, candy.y - 12, "#facc15", 24, 0.7);
+            floatText.add("+2🍬", candy.x, candy.y - 14, "#facc15", 26, 0.7);
             sound.eat();
             spawnCandy();
           }
@@ -1072,27 +1202,28 @@ const spike = {
           ctx.beginPath(); ctx.moveTo(R, y0); ctx.lineTo(R - 28, y0 + slotH / 2 - 8); ctx.lineTo(R, y0 + slotH - 16); ctx.closePath(); ctx.fill();
         }
         if (candy) {
-          ctx.font = "28px sans-serif";
+          ctx.font = "36px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText("🍬", candy.x, candy.y);
         }
         for (const b of birds) {
           if (!b.alive) continue;
+          drawTeamAura(ctx, b.x, b.y, 24, b);
           ctx.fillStyle = b.color;
           ctx.strokeStyle = "#1d2433";
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, 23, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.font = "18px sans-serif";
+          ctx.font = "25px sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(b.avatar, b.x, b.y + 1);
         }
-        drawScorePills(ctx, players, (p) => `🍬 ${birds.find((x) => x.id === p.id).score}`, 24);
-        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 22);
+        drawScorePills(ctx, players, (p) => `🍬 ${birds.find((x) => x.id === p.id).score}`, 30);
+        drawHudBadge(ctx, `${Math.max(0, Math.ceil(MAX_TIME - elapsed))}s`, CX, ARENA_H - 28);
       },
       destroy() {},
     };

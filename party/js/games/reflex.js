@@ -6,6 +6,7 @@ import {
   drawStar,
   drawHudBadge,
   drawScorePills,
+  drawTeamAura,
 } from "../engine.js";
 import { DIFFICULTY_PARAMS } from "../config.js";
 import { ButtonState } from "../controls.js";
@@ -416,20 +417,20 @@ export default {
           ctx.strokeStyle = "#1d2433";
           ctx.lineWidth = 8;
           ctx.beginPath();
-          ctx.arc(cx, cy, qdPhase === "go" ? 132 : 112 + qdFakePulse * 40, 0, Math.PI * 2);
+          ctx.arc(cx, cy, qdPhase === "go" ? 148 : 128 + qdFakePulse * 40, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = "#ffffff";
-          ctx.font = '800 58px "Baloo 2", sans-serif';
+          ctx.font = '800 66px "Baloo 2", sans-serif';
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(qdPhase === "go" ? "GRAB!" : qdPhase === "wait" ? "WAIT..." : "NEXT!", cx, cy - 6);
-          ctx.font = "44px sans-serif";
-          ctx.fillText(qdPhase === "go" ? "💎" : "⏱", cx, cy + 54);
+          ctx.fillText(qdPhase === "go" ? "GRAB!" : qdPhase === "wait" ? "WAIT..." : "NEXT!", cx, cy - 8);
+          ctx.font = "52px sans-serif";
+          ctx.fillText(qdPhase === "go" ? "💎" : "⏱", cx, cy + 60);
           ctx.restore();
 
-          drawHudBadge(ctx, `Stage 1/3 · Quick-Draw (${qdRound}/${QUICKDRAW_ROUNDS})`, cx, ARENA_H - 24);
+          drawHudBadge(ctx, `Stage 1/3 · Quick-Draw (${qdRound}/${QUICKDRAW_ROUNDS})`, cx, ARENA_H - 28);
         } else if (stage === 2) {
           // Hurdle Jump Stage
           const sky = ctx.createLinearGradient(0, 0, 0, ARENA_H);
@@ -460,21 +461,22 @@ export default {
             // Bonus stars
             for (const st of hStars) {
               if (st.got.has(r.id)) continue;
-              drawStar(ctx, st.x, ly - st.hOff, 15, 7, 5, "#facc15", "#92400e");
+              drawStar(ctx, st.x, ly - st.hOff, 19, 9, 5, "#facc15", "#92400e");
             }
 
             // Runner
+            drawTeamAura(ctx, r.x, ly + r.y - 28, 28, r);
             ctx.save();
-            ctx.translate(r.x, ly + r.y - 22);
+            ctx.translate(r.x, ly + r.y - 28);
             if (r.invuln > 0 && Math.floor(r.invuln * 14) % 2 === 0) ctx.globalAlpha = 0.5;
             ctx.fillStyle = r.color;
             ctx.strokeStyle = "#1d2433";
-            ctx.lineWidth = 3.5;
+            ctx.lineWidth = 4;
             ctx.beginPath();
-            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.arc(0, 0, 28, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
-            ctx.font = "22px sans-serif";
+            ctx.font = "28px sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(r.avatar, 0, 2);
@@ -485,7 +487,7 @@ export default {
             ctx,
             `Stage 2/3 · Hurdle Jump · ${Math.max(0, Math.ceil(HURDLE_DURATION - hTimer))}s`,
             ARENA_W / 2,
-            ARENA_H - 24
+            ARENA_H - 28
           );
         } else {
           // Red Light, Green Light Stage
@@ -502,21 +504,22 @@ export default {
           rlRunners.forEach((r, idx) => {
             const ly = laneY(idx);
             ctx.fillStyle = r.soft;
-            ctx.fillRect(80, ly - 48, ARENA_W - 160, 56);
+            ctx.fillRect(80, ly - 56, ARENA_W - 160, 66);
             ctx.strokeStyle = r.color;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(80, ly - 48, ARENA_W - 160, 56);
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(80, ly - 56, ARENA_W - 160, 66);
 
+            drawTeamAura(ctx, r.x, ly - 23, 28, r);
             ctx.save();
-            ctx.translate(r.x, ly - 20);
+            ctx.translate(r.x, ly - 23);
             ctx.fillStyle = r.color;
             ctx.strokeStyle = "#1d2433";
-            ctx.lineWidth = 3.5;
+            ctx.lineWidth = 4;
             ctx.beginPath();
-            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.arc(0, 0, 28, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
-            ctx.font = "22px sans-serif";
+            ctx.font = "28px sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(r.avatar, 0, 2);
@@ -529,7 +532,7 @@ export default {
             ctx,
             rlLight === "green" ? "🟢 GREEN — RUN!" : rlLight === "warn" ? "🟡 STOP SOON!" : "🔴 RED — FREEZE!",
             ARENA_W / 2,
-            82,
+            88,
             sigColor,
             "#ffffff"
           );
@@ -538,11 +541,11 @@ export default {
             ctx,
             `Stage 3/3 · Red Light Green Light · ${Math.max(0, Math.ceil(RLGL_MAX_TIME - rlTimer))}s`,
             ARENA_W / 2,
-            ARENA_H - 24
+            ARENA_H - 28
           );
         }
 
-        drawScorePills(ctx, players, (p) => `⭐ ${totalScores[p.id]}`, 24);
+        drawScorePills(ctx, players, (p) => `⭐ ${totalScores[p.id]}`, 30);
 
         // Stage intro card
         if (stageBannerTimer > 0) {
@@ -553,17 +556,17 @@ export default {
           };
           const [title, sub] = labels[stage];
           ctx.save();
-          ctx.fillStyle = "rgba(29,36,51,0.82)";
-          roundRect(ctx, ARENA_W / 2 - 280, ARENA_H / 2 - 64, 560, 128, 28);
+          ctx.fillStyle = "rgba(29,36,51,0.88)";
+          roundRect(ctx, ARENA_W / 2 - 330, ARENA_H / 2 - 73, 660, 146, 30);
           ctx.fill();
           ctx.fillStyle = "#fde047";
-          ctx.font = '800 42px "Baloo 2", sans-serif';
+          ctx.font = '800 48px "Baloo 2", sans-serif';
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(title, ARENA_W / 2, ARENA_H / 2 - 18);
+          ctx.fillText(title, ARENA_W / 2, ARENA_H / 2 - 22);
           ctx.fillStyle = "#ffffff";
-          ctx.font = '700 22px "Nunito", sans-serif';
-          ctx.fillText(sub, ARENA_W / 2, ARENA_H / 2 + 26);
+          ctx.font = '700 26px "Nunito", sans-serif';
+          ctx.fillText(sub, ARENA_W / 2, ARENA_H / 2 + 28);
           ctx.restore();
         }
       },

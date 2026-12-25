@@ -1282,21 +1282,42 @@ dialog#grownDialog::backdrop{
     });
   }
 
-  // ---------- Voice Engine (Daddy Recordings + Graceful TTS Fallback) ----------
+  // ---------- Voice Engine (Daddy Recordings via Web Audio + Graceful Fallbacks) ----------
   const Voice = (function () {
     const clipSet = new Set((READING_VOICE && READING_VOICE.availableClips) || []);
     const base = (READING_VOICE && READING_VOICE.audioBasePath) || "audio/";
-    let currentAudio = null;
+    const bufferCache = new Map();
+    const pendingDecode = new Map();
+    const fallbackAudio = new Audio();
+    fallbackAudio.preload = "auto";
+
+    let currentSource = null;
+    let usingFallbackAudio = false;
+    let gapTimer = null;
     let seqToken = 0;
 
     function stopAll() {
       seqToken++;
-      if (currentAudio) {
+      if (gapTimer) {
+        clearTimeout(gapTimer);
+        gapTimer = null;
+      }
+      if (currentSource) {
         try {
-          currentAudio.pause();
-          currentAudio.currentTime = 0;
+          currentSource.onended = null;
+          currentSource.stop();
         } catch (e) {}
-        currentAudio = null;
+        currentSource = null;
+      }
+      if (usingFallbackAudio) {
+        try {
+          fallbackAudio.onended = null;
+          fallbackAudio.onerror = null;
+          fallbackAudio.onloadedmetadata = null;
+          fallbackAudio.pause();
+          fallbackAudio.currentTime = 0;
+        } catch (e) {}
+        usingFallbackAudio = false;
       }
       try {
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -1305,6 +1326,33 @@ dialog#grownDialog::backdrop{
 
     function hasClip(id) {
       return clipSet.has(id);
+    }
+
+    function loadBuffer(id) {
+      if (bufferCache.has(id)) return Promise.resolve(bufferCache.get(id));
+      if (pendingDecode.has(id)) return pendingDecode.get(id);
+      const ctx = getAC();
+      if (!ctx || typeof fetch !== "function") return Promise.reject(new Error("no-webaudio"));
+      const p = fetch(base + id + ".mp3")
+        .then(r => {
+          if (!r.ok) throw new Error("http-" + r.status);
+          return r.arrayBuffer();
+        })
+        .then(arr => new Promise((resolve, reject) => {
+          const maybe = ctx.decodeAudioData(arr, resolve, reject);
+          if (maybe && typeof maybe.then === "function") maybe.then(resolve, reject);
+        }))
+        .then(buf => {
+          bufferCache.set(id, buf);
+          pendingDecode.delete(id);
+          return buf;
+        })
+        .catch(err => {
+          pendingDecode.delete(id);
+          throw err;
+        });
+      pendingDecode.set(id, p);
+      return p;
     }
 
     function speakText(text, token, done) {
@@ -1336,42 +1384,90 @@ dialog#grownDialog::backdrop{
       }
     }
 
+    function playViaElement(clipId, fallbackText, token, done) {
+      try {
+        usingFallbackAudio = true;
+        fallbackAudio.src = base + clipId + ".mp3";
+        let finished = false;
+        let guard = setTimeout(finish, 8000);
+        function finish() {
+          if (finished || token !== seqToken) return;
+          finished = true;
+          clearTimeout(guard);
+          usingFallbackAudio = false;
+          fallbackAudio.onended = null;
+          fallbackAudio.onerror = null;
+          fallbackAudio.onloadedmetadata = null;
+          done();
+        }
+        fallbackAudio.onloadedmetadata = () => {
+          if (finished || token !== seqToken) return;
+          clearTimeout(guard);
+          const ms = Math.max(4000, Math.ceil((fallbackAudio.duration || 6) * 1000) + 1200);
+          guard = setTimeout(finish, ms);
+        };
+        fallbackAudio.onended = finish;
+        fallbackAudio.onerror = () => {
+          clearTimeout(guard);
+          usingFallbackAudio = false;
+          fallbackAudio.onended = null;
+          fallbackAudio.onerror = null;
+          fallbackAudio.onloadedmetadata = null;
+          speakText(fallbackText, token, done);
+        };
+        const p = fallbackAudio.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            clearTimeout(guard);
+            usingFallbackAudio = false;
+            fallbackAudio.onended = null;
+            fallbackAudio.onerror = null;
+            fallbackAudio.onloadedmetadata = null;
+            speakText(fallbackText, token, done);
+          });
+        }
+      } catch (e) {
+        usingFallbackAudio = false;
+        speakText(fallbackText, token, done);
+      }
+    }
+
     function playOne(clipId, fallbackText, token, done) {
       if (!S.soundOn || token !== seqToken) {
         done();
         return;
       }
-      if (hasClip(clipId)) {
-        try {
-          const audio = new Audio(base + clipId + ".mp3");
-          currentAudio = audio;
+      if (!hasClip(clipId)) {
+        speakText(fallbackText, token, done);
+        return;
+      }
+      const ctx = getAC();
+      if (ctx && typeof fetch === "function") {
+        loadBuffer(clipId).then(buf => {
+          if (!S.soundOn || token !== seqToken) return;
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          currentSource = src;
           let finished = false;
+          const guardMs = Math.max(1200, Math.ceil(buf.duration * 1000) + 600);
           const finish = () => {
             if (finished || token !== seqToken) return;
             finished = true;
             clearTimeout(guard);
-            currentAudio = null;
+            if (currentSource === src) currentSource = null;
             done();
           };
-          const guard = setTimeout(finish, 4500);
-          audio.onended = finish;
-          audio.onerror = () => {
-            clearTimeout(guard);
-            currentAudio = null;
-            speakText(fallbackText, token, done);
-          };
-          const p = audio.play();
-          if (p && typeof p.catch === "function") {
-            p.catch(() => {
-              clearTimeout(guard);
-              currentAudio = null;
-              speakText(fallbackText, token, done);
-            });
-          }
-          return;
-        } catch (e) {}
+          const guard = setTimeout(finish, guardMs);
+          src.onended = finish;
+          src.start(0);
+        }).catch(() => {
+          if (token !== seqToken) return;
+          playViaElement(clipId, fallbackText, token, done);
+        });
+        return;
       }
-      speakText(fallbackText, token, done);
+      playViaElement(clipId, fallbackText, token, done);
     }
 
     function playSequence(items, onDone) {
@@ -1382,16 +1478,27 @@ dialog#grownDialog::backdrop{
       }
       const token = seqToken;
       let idx = 0;
-      function next() {
+      function next(addGap) {
         if (token !== seqToken) return;
         if (idx >= items.length) {
           if (onDone) onDone();
           return;
         }
         const item = items[idx++];
-        playOne(item.id, item.text, token, next);
+        const run = () => {
+          if (token !== seqToken) return;
+          playOne(item.id, item.text, token, () => next(true));
+        };
+        if (addGap) {
+          gapTimer = setTimeout(() => {
+            gapTimer = null;
+            run();
+          }, 120);
+        } else {
+          run();
+        }
       }
-      next();
+      next(false);
     }
 
     function clipCount() {
@@ -1733,13 +1840,13 @@ dialog#grownDialog::backdrop{
       ], () => {
         if (S.autoNext && R.solved) {
           clearAdvanceTimer();
-          R.advanceTimer = setTimeout(advanceNow, 650);
+          R.advanceTimer = setTimeout(advanceNow, S.soundOn ? 650 : 1100);
         }
       });
 
-      // Safety fallback so silent browsers still advance smoothly
-      if (S.autoNext) {
-        R.advanceTimer = setTimeout(advanceNow, 2600);
+      // Safety fallback so silent browsers never stall (long enough that Daddy's audio never cuts off)
+      if (S.autoNext && !R.advanceTimer) {
+        R.advanceTimer = setTimeout(advanceNow, S.soundOn ? 10000 : 1100);
       }
       return;
     }

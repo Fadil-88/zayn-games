@@ -1105,12 +1105,17 @@ const BUDDY_ART = {
   </svg>`
 };
 
-// Voice recording manifest for Daddy's custom audio clips.
-// Keep `availableClips` empty until audio files are uploaded into `reading/audio/`
-// so the game uses zero 404 requests and speaks warmly with built-in voice fallback.
+// Voice recording manifest for Daddy's custom audio clips in `reading/audio/`.
 const READING_VOICE = {
   audioBasePath: "audio/",
-  availableClips: [],
+  availableClips: [
+    "welcome", "guide_prompt", "guide_nudge_1", "guide_nudge_2", "guide_nudge_3", "chapter_done",
+    "praise_1", "praise_2", "praise_3", "praise_4", "praise_5", "praise_6",
+    "word_bat", "word_bag", "word_bed", "word_bun", "word_box", "word_cat", "word_cap",
+    "word_can", "word_cup", "word_man", "word_mat", "word_mug", "word_mop", "word_fan",
+    "word_pan", "word_pen", "word_pin", "word_pig", "word_dog", "word_hat", "word_rat",
+    "word_net", "word_jam", "word_hut", "word_van", "word_hen", "word_sun", "word_leg"
+  ],
   script: {
     welcome: "Hi Zahra! Welcome to your magical reading book! Let's play and read together!",
     guide_prompt: "Look at the picture! Tap the matching word!",

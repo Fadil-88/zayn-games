@@ -1,8 +1,50 @@
 // Zayn's Arcade offline helper (service worker).
 // First visit: saves every game on the device. Online: always loads the newest version (and saves it).
 // Offline: plays from the saved copy. When adding a new game, add its folder to GAMES below.
-const CACHE = "zayn-arcade-v13";
+const CACHE = "zayn-arcade-v14";
 const GAMES = ["party", "solar", "dino", "nebula", "nebula2", "chess", "times", "spelling", "balloons", "nails", "flying", "wordsearch", "sudoku", "reading"];
+const READING_AUDIO_FILES = [
+  "reading/audio/welcome.mp3",
+  "reading/audio/guide_prompt.mp3",
+  "reading/audio/guide_nudge_1.mp3",
+  "reading/audio/guide_nudge_2.mp3",
+  "reading/audio/guide_nudge_3.mp3",
+  "reading/audio/chapter_done.mp3",
+  "reading/audio/praise_1.mp3",
+  "reading/audio/praise_2.mp3",
+  "reading/audio/praise_3.mp3",
+  "reading/audio/praise_4.mp3",
+  "reading/audio/praise_5.mp3",
+  "reading/audio/praise_6.mp3",
+  "reading/audio/word_bat.mp3",
+  "reading/audio/word_bag.mp3",
+  "reading/audio/word_bed.mp3",
+  "reading/audio/word_bun.mp3",
+  "reading/audio/word_box.mp3",
+  "reading/audio/word_cat.mp3",
+  "reading/audio/word_cap.mp3",
+  "reading/audio/word_can.mp3",
+  "reading/audio/word_cup.mp3",
+  "reading/audio/word_man.mp3",
+  "reading/audio/word_mat.mp3",
+  "reading/audio/word_mug.mp3",
+  "reading/audio/word_mop.mp3",
+  "reading/audio/word_fan.mp3",
+  "reading/audio/word_pan.mp3",
+  "reading/audio/word_pen.mp3",
+  "reading/audio/word_pin.mp3",
+  "reading/audio/word_pig.mp3",
+  "reading/audio/word_dog.mp3",
+  "reading/audio/word_hat.mp3",
+  "reading/audio/word_rat.mp3",
+  "reading/audio/word_net.mp3",
+  "reading/audio/word_jam.mp3",
+  "reading/audio/word_hut.mp3",
+  "reading/audio/word_van.mp3",
+  "reading/audio/word_hen.mp3",
+  "reading/audio/word_sun.mp3",
+  "reading/audio/word_leg.mp3"
+];
 const PARTY_FILES = [
   "party/styles.css",
   "party/js/main.js",
@@ -25,7 +67,7 @@ const PARTY_FILES = [
   "party/js/games/pack_skill.js",
   "party/js/games/pack_tabletop.js"
 ];
-const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "spelling/words.js", "reading/words.js", ...PARTY_FILES, ...GAMES.map(g => g + "/")];
+const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "spelling/words.js", "reading/words.js", ...READING_AUDIO_FILES, ...PARTY_FILES, ...GAMES.map(g => g + "/")];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {cache: "reload"})).catch(() => {})))).then(() => self.skipWaiting()));

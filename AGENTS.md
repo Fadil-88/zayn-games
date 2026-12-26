@@ -18,7 +18,7 @@
 ## 2. Zero-Build Static Architecture
 
 - **100% static HTML, CSS, and vanilla JavaScript.** No npm, no `package.json`, no bundlers, no frameworks, and no build step.
-- **Offline PWA:** [sw.js](sw.js) precaches every game on first visit (`CACHE = "zayn-arcade-v14"` at time of writing) alongside [manifest.webmanifest](manifest.webmanifest).
+- **Offline PWA:** [sw.js](sw.js) precaches every game on first visit (`CACHE = "zayn-arcade-v15"` at time of writing) alongside [manifest.webmanifest](manifest.webmanifest).
 - **Default game structure:** One self-contained `<folder>/index.html` with inline `<style>`, inline `<script>`, inline SVG artwork, and synthesized Web Audio sound effects.
 - **Intentional exceptions:**
   - `spelling/words.js` — separate word-list file so school lists can be swapped without editing `spelling/index.html`.

@@ -1,7 +1,7 @@
 // Zayn's Arcade offline helper (service worker).
 // First visit: saves every game on the device. Online: always loads the newest version (and saves it).
 // Offline: plays from the saved copy. When adding a new game, add its folder to GAMES below.
-const CACHE = "zayn-arcade-v14";
+const CACHE = "zayn-arcade-v15";
 const GAMES = ["party", "solar", "dino", "nebula", "nebula2", "chess", "times", "spelling", "balloons", "nails", "flying", "wordsearch", "sudoku", "reading"];
 const READING_AUDIO_FILES = [
   "reading/audio/welcome.mp3",

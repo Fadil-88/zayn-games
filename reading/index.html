@@ -519,6 +519,16 @@ main{
   color:var(--pink);
   transform:scale(1.12);
 }
+.word-card.reading-now{
+  position:relative;
+  z-index:2;
+  border-color:var(--pink);
+  background:linear-gradient(135deg,#fff0f8 0%,#f3e8ff 100%);
+  box-shadow:0 7px 0 rgba(219,39,119,0.34), 0 0 0 6px rgba(236,72,153,0.28), 0 12px 24px rgba(147,51,234,0.22);
+  transform:scale(1.035);
+}
+.word-card.reading-now .word-main{color:#9d174d}
+.word-card.reading-now .word-phonics{color:#be185d}
 .word-card.matched{
   background:linear-gradient(135deg,#ecfdf5 0%,#fef9c3 100%);
   border-color:var(--mint-deep);
@@ -924,6 +934,7 @@ dialog#grownDialog::backdrop{
     animation:none!important;
   }
   *{transition-duration:.01s!important}
+  .word-card.reading-now{transform:none}
 }
 </style>
 </head>
@@ -1041,13 +1052,17 @@ dialog#grownDialog::backdrop{
     <div class="setting-group">
       <span class="setting-label">Reading Helpers</span>
       <div class="toggle-row">
+        <button type="button" class="toggle-btn" id="toggleReadWords" aria-pressed="true">
+          <span>Read word choices aloud</span>
+          <span class="toggle-pill" id="readWordsPill">ON</span>
+        </button>
         <button type="button" class="toggle-btn" id="togglePhonics" aria-pressed="false">
           <span>Show phonics hyphens (c-a-t)</span>
           <span class="toggle-pill" id="phonicsPill">OFF</span>
         </button>
-        <button type="button" class="toggle-btn" id="toggleSpeakPic" aria-pressed="false">
+        <button type="button" class="toggle-btn" id="toggleSpeakPic" aria-pressed="true">
           <span>Speak word when picture is tapped</span>
-          <span class="toggle-pill" id="speakPicPill">OFF</span>
+          <span class="toggle-pill" id="speakPicPill">ON</span>
         </button>
         <button type="button" class="toggle-btn" id="toggleAutoNext" aria-pressed="true">
           <span>Auto-advance to next word</span>
@@ -1062,7 +1077,7 @@ dialog#grownDialog::backdrop{
         <span class="voice-status" id="voiceStatus">Built-in friendly voice active</span>
         <button type="button" class="seg-btn" id="testVoiceBtn">Test Voice 🔊</button>
       </div>
-      <p class="setting-hint">Upload Daddy's recordings later into <code>reading/audio/</code> and list them in <code>READING_VOICE.availableClips</code> — the game switches to Daddy's voice automatically!</p>
+      <p class="setting-hint">Uses Daddy's recorded voice for all 40 book clips, with built-in voice fallback for any future words.</p>
     </div>
 
     <div class="setting-group">
@@ -1085,7 +1100,8 @@ dialog#grownDialog::backdrop{
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "zayn-reading-v1";
+  const STORAGE_KEY = "zayn-reading-v2";
+  const LEGACY_STORAGE_KEY = "zayn-reading-v1";
   const CHAPTER_SIZE = 8;
   const STICKERS = ["🦄", "🐉", "🐚", "🦋", "🌈", "⭐", "👑", "🪄"];
   const BUDDIES = [
@@ -1105,8 +1121,9 @@ dialog#grownDialog::backdrop{
     section: "page5",
     difficulty: "easy",
     choiceCount: 3,
+    readWordsAloud: true,
     showPhonics: false,
-    speakOnPicture: false,
+    speakOnPicture: true,
     autoNext: true,
     soundOn: true,
     buddyIndex: 0,
@@ -1114,26 +1131,41 @@ dialog#grownDialog::backdrop{
     wordStars: {}
   };
 
+  function parseStoredState(parsed, isLegacy) {
+    const validSection = parsed.section === "all" || READING_SECTIONS.some(s => s.id === parsed.section);
+    const validDiff = ["easy", "medium", "tricky"].includes(parsed.difficulty);
+    const count = Number(parsed.choiceCount);
+    return {
+      section: validSection ? parsed.section : DEFAULT_STATE.section,
+      difficulty: validDiff ? parsed.difficulty : DEFAULT_STATE.difficulty,
+      choiceCount: (count >= 2 && count <= 5) ? count : DEFAULT_STATE.choiceCount,
+      readWordsAloud: isLegacy ? true : parsed.readWordsAloud !== false,
+      showPhonics: Boolean(parsed.showPhonics),
+      speakOnPicture: isLegacy ? true : parsed.speakOnPicture !== false,
+      autoNext: parsed.autoNext !== false,
+      soundOn: parsed.soundOn !== false,
+      buddyIndex: Number.isInteger(parsed.buddyIndex) ? Math.abs(parsed.buddyIndex) % BUDDIES.length : 0,
+      totalStars: Number.isFinite(parsed.totalStars) ? parsed.totalStars : 0,
+      wordStars: (parsed.wordStars && typeof parsed.wordStars === "object") ? parsed.wordStars : {}
+    };
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { ...DEFAULT_STATE, wordStars: {} };
-      const parsed = JSON.parse(raw);
-      const validSection = parsed.section === "all" || READING_SECTIONS.some(s => s.id === parsed.section);
-      const validDiff = ["easy", "medium", "tricky"].includes(parsed.difficulty);
-      const count = Number(parsed.choiceCount);
-      return {
-        section: validSection ? parsed.section : DEFAULT_STATE.section,
-        difficulty: validDiff ? parsed.difficulty : DEFAULT_STATE.difficulty,
-        choiceCount: (count >= 2 && count <= 5) ? count : DEFAULT_STATE.choiceCount,
-        showPhonics: Boolean(parsed.showPhonics),
-        speakOnPicture: Boolean(parsed.speakOnPicture),
-        autoNext: parsed.autoNext !== false,
-        soundOn: parsed.soundOn !== false,
-        buddyIndex: Number.isInteger(parsed.buddyIndex) ? Math.abs(parsed.buddyIndex) % BUDDIES.length : 0,
-        totalStars: Number.isFinite(parsed.totalStars) ? parsed.totalStars : 0,
-        wordStars: (parsed.wordStars && typeof parsed.wordStars === "object") ? parsed.wordStars : {}
-      };
+      if (raw) {
+        return parseStoredState(JSON.parse(raw), false);
+      }
+      // Migrate v1 progress while applying the new ON defaults for readWordsAloud & speakOnPicture
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const migrated = parseStoredState(JSON.parse(legacyRaw), true);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        } catch (e) {}
+        return migrated;
+      }
+      return { ...DEFAULT_STATE, wordStars: {} };
     } catch (e) {
       return { ...DEFAULT_STATE, wordStars: {} };
     }
@@ -1166,7 +1198,8 @@ dialog#grownDialog::backdrop{
     praiseIndex: 0,
     lastNudgeAt: 0,
     resetArmed: false,
-    resetTimer: null
+    resetTimer: null,
+    pendingReadOnClose: false
   };
 
   // ---------- DOM Shortcuts ----------
@@ -1201,6 +1234,8 @@ dialog#grownDialog::backdrop{
     difficultyChoices: $("difficultyChoices"),
     diffHint: $("diffHint"),
     countChoices: $("countChoices"),
+    toggleReadWords: $("toggleReadWords"),
+    readWordsPill: $("readWordsPill"),
     togglePhonics: $("togglePhonics"),
     phonicsPill: $("phonicsPill"),
     toggleSpeakPic: $("toggleSpeakPic"),
@@ -1295,6 +1330,11 @@ dialog#grownDialog::backdrop{
     let usingFallbackAudio = false;
     let gapTimer = null;
     let seqToken = 0;
+    let onStopHandler = null;
+
+    function setOnStop(fn) {
+      onStopHandler = typeof fn === "function" ? fn : null;
+    }
 
     function stopAll() {
       seqToken++;
@@ -1322,6 +1362,7 @@ dialog#grownDialog::backdrop{
       try {
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       } catch (e) {}
+      if (onStopHandler) onStopHandler();
     }
 
     function hasClip(id) {
@@ -1355,7 +1396,7 @@ dialog#grownDialog::backdrop{
       return p;
     }
 
-    function speakText(text, token, done) {
+    function speakText(text, slow, token, onStart, done) {
       let finished = false;
       const finish = () => {
         if (finished || token !== seqToken) return;
@@ -1364,16 +1405,17 @@ dialog#grownDialog::backdrop{
         done();
       };
       // Hard fallback timer so silent/headless browsers never stall progression
-      const estMs = Math.min(3600, Math.max(1200, text.length * 75));
+      const estMs = Math.min(3600, Math.max(1200, text.length * (slow ? 110 : 75)));
       const guard = setTimeout(finish, estMs);
 
+      if (token === seqToken && onStart) onStart();
       if (!("speechSynthesis" in window)) {
         finish();
         return;
       }
       try {
         const u = new SpeechSynthesisUtterance(text);
-        u.rate = 0.88;
+        u.rate = slow ? 0.78 : 0.88;
         u.pitch = 1.15;
         u.lang = "en-US";
         u.onend = finish;
@@ -1384,7 +1426,7 @@ dialog#grownDialog::backdrop{
       }
     }
 
-    function playViaElement(clipId, fallbackText, token, done) {
+    function playViaElement(clipId, fallbackText, slow, token, onStart, done) {
       try {
         usingFallbackAudio = true;
         fallbackAudio.src = base + clipId + ".mp3";
@@ -1413,8 +1455,9 @@ dialog#grownDialog::backdrop{
           fallbackAudio.onended = null;
           fallbackAudio.onerror = null;
           fallbackAudio.onloadedmetadata = null;
-          speakText(fallbackText, token, done);
+          speakText(fallbackText, slow, token, onStart, done);
         };
+        if (token === seqToken && onStart) onStart();
         const p = fallbackAudio.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
@@ -1423,22 +1466,32 @@ dialog#grownDialog::backdrop{
             fallbackAudio.onended = null;
             fallbackAudio.onerror = null;
             fallbackAudio.onloadedmetadata = null;
-            speakText(fallbackText, token, done);
+            speakText(fallbackText, slow, token, onStart, done);
           });
         }
       } catch (e) {
         usingFallbackAudio = false;
-        speakText(fallbackText, token, done);
+        speakText(fallbackText, slow, token, onStart, done);
       }
     }
 
-    function playOne(clipId, fallbackText, token, done) {
+    function playOne(item, token, done) {
+      const clipId = item.id;
+      const fallbackText = item.text;
+      const slow = Boolean(item.slow);
+      const onStart = () => {
+        if (token === seqToken && item.onStart) item.onStart();
+      };
+      const finishItem = () => {
+        if (token === seqToken && item.onEnd) item.onEnd();
+        done();
+      };
       if (!S.soundOn || token !== seqToken) {
         done();
         return;
       }
       if (!hasClip(clipId)) {
-        speakText(fallbackText, token, done);
+        speakText(fallbackText, slow, token, onStart, finishItem);
         return;
       }
       const ctx = getAC();
@@ -1456,18 +1509,19 @@ dialog#grownDialog::backdrop{
             finished = true;
             clearTimeout(guard);
             if (currentSource === src) currentSource = null;
-            done();
+            finishItem();
           };
           const guard = setTimeout(finish, guardMs);
           src.onended = finish;
+          onStart();
           src.start(0);
         }).catch(() => {
           if (token !== seqToken) return;
-          playViaElement(clipId, fallbackText, token, done);
+          playViaElement(clipId, fallbackText, slow, token, onStart, finishItem);
         });
         return;
       }
-      playViaElement(clipId, fallbackText, token, done);
+      playViaElement(clipId, fallbackText, slow, token, onStart, finishItem);
     }
 
     function playSequence(items, onDone) {
@@ -1478,34 +1532,38 @@ dialog#grownDialog::backdrop{
       }
       const token = seqToken;
       let idx = 0;
-      function next(addGap) {
+      function next() {
         if (token !== seqToken) return;
         if (idx >= items.length) {
           if (onDone) onDone();
           return;
         }
+        const isFirst = idx === 0;
         const item = items[idx++];
+        const waitMs = (typeof item.gapBefore === "number")
+          ? Math.max(0, item.gapBefore)
+          : (isFirst ? 0 : 120);
         const run = () => {
           if (token !== seqToken) return;
-          playOne(item.id, item.text, token, () => next(true));
+          playOne(item, token, next);
         };
-        if (addGap) {
+        if (waitMs > 0) {
           gapTimer = setTimeout(() => {
             gapTimer = null;
             run();
-          }, 120);
+          }, waitMs);
         } else {
           run();
         }
       }
-      next(false);
+      next();
     }
 
     function clipCount() {
       return clipSet.size;
     }
 
-    return { playSequence, stopAll, clipCount };
+    return { playSequence, stopAll, setOnStop, clipCount };
   })();
 
   // ---------- Book-Word Similarity & 3-Level Distractor Engine ----------
@@ -1741,8 +1799,40 @@ dialog#grownDialog::backdrop{
     }
   }
 
-  function startRound() {
+  function clearReadingHighlight() {
+    el.wordsList.querySelectorAll(".word-card.reading-now").forEach(b => {
+      b.classList.remove("reading-now");
+    });
+  }
+
+  Voice.setOnStop(clearReadingHighlight);
+
+  function buildChoiceReadItems(firstGapMs) {
+    return R.choices.map((entry, idx) => ({
+      id: `word_${entry.word}`,
+      text: entry.word,
+      slow: true,
+      gapBefore: idx === 0 ? firstGapMs : 800,
+      onStart: () => {
+        clearReadingHighlight();
+        const card = el.wordsList.querySelector(`[data-word="${entry.word}"]`);
+        if (card && !card.classList.contains("tucked") && !card.classList.contains("matched")) {
+          card.classList.add("reading-now");
+        }
+      }
+    }));
+  }
+
+  function readChoicesAloud(firstGapMs) {
+    if (!S.readWordsAloud || !S.soundOn || R.view !== "playing" || R.solved || el.grownDialog.open) {
+      return;
+    }
+    Voice.playSequence(buildChoiceReadItems(firstGapMs), clearReadingHighlight);
+  }
+
+  function startRound(opts) {
     clearAdvanceTimer();
+    clearReadingHighlight();
     Voice.stopAll();
     if (!R.deck.length) refillDeck();
     R.current = R.deck.shift();
@@ -1760,6 +1850,10 @@ dialog#grownDialog::backdrop{
     el.nextBtn.hidden = true;
     showView("playing");
     announce(`New picture ready. Choose from ${R.choices.length} words.`);
+
+    if (!(opts && opts.skipReadAloud) && S.readWordsAloud && !el.grownDialog.open) {
+      readChoicesAloud(420);
+    }
   }
 
   function applyGentleHint(speakCue) {
@@ -1779,6 +1873,7 @@ dialog#grownDialog::backdrop{
     if (R.solved || R.tuckedWords.has(entry.word) || btn.getAttribute("aria-disabled") === "true") {
       return;
     }
+    clearReadingHighlight();
 
     if (entry.word === R.current.word) {
       // Celebratory Match!
@@ -1912,12 +2007,16 @@ dialog#grownDialog::backdrop{
     renderStickers(-1);
     renderModeTag();
     refillDeck();
-    startRound();
+    startRound({ skipReadAloud: Boolean(speakWelcome) });
     if (speakWelcome) {
-      Voice.playSequence([
+      const seq = [
         { id: "welcome", text: READING_VOICE.script.welcome },
-        { id: "guide_prompt", text: READING_VOICE.script.guide_prompt }
-      ]);
+        { id: "guide_prompt", text: READING_VOICE.script.guide_prompt, gapBefore: 220 }
+      ];
+      if (S.readWordsAloud) {
+        seq.push(...buildChoiceReadItems(550));
+      }
+      Voice.playSequence(seq, clearReadingHighlight);
     }
   }
 
@@ -1945,7 +2044,10 @@ dialog#grownDialog::backdrop{
         refillDeck();
         renderModeTag();
         renderSettingsDialog();
-        if (R.view === "playing") startRound();
+        if (R.view === "playing") {
+          R.pendingReadOnClose = true;
+          startRound({ skipReadAloud: true });
+        }
       });
       el.sectionChoices.appendChild(b);
     });
@@ -1962,6 +2064,8 @@ dialog#grownDialog::backdrop{
     });
 
     // Toggles
+    el.toggleReadWords.setAttribute("aria-pressed", String(S.readWordsAloud));
+    el.readWordsPill.textContent = S.readWordsAloud ? "ON" : "OFF";
     el.togglePhonics.setAttribute("aria-pressed", String(S.showPhonics));
     el.phonicsPill.textContent = S.showPhonics ? "ON" : "OFF";
     el.toggleSpeakPic.setAttribute("aria-pressed", String(S.speakOnPicture));
@@ -1998,6 +2102,7 @@ dialog#grownDialog::backdrop{
   function openGrownDialog() {
     clearAdvanceTimer();
     Voice.stopAll();
+    R.pendingReadOnClose = false;
     R.resetArmed = false;
     el.resetBtn.classList.remove("confirm");
     el.resetBtn.textContent = "Reset progress";
@@ -2019,6 +2124,11 @@ dialog#grownDialog::backdrop{
   }
   el.grownDialog.addEventListener("close", () => {
     el.grownDialog.returnValue = "";
+    const shouldRead = R.pendingReadOnClose && R.view === "playing" && !R.solved && S.readWordsAloud;
+    R.pendingReadOnClose = false;
+    if (shouldRead) {
+      readChoicesAloud(350);
+    }
   });
 
   // ---------- Event Wiring ----------
@@ -2098,6 +2208,7 @@ dialog#grownDialog::backdrop{
       R.tuckedWords.clear();
       R.tries = 0;
       renderChoices();
+      R.pendingReadOnClose = true;
     }
   });
 
@@ -2114,7 +2225,15 @@ dialog#grownDialog::backdrop{
       R.tuckedWords.clear();
       R.tries = 0;
       renderChoices();
+      R.pendingReadOnClose = true;
     }
+  });
+
+  el.toggleReadWords.addEventListener("click", () => {
+    S.readWordsAloud = !S.readWordsAloud;
+    saveState();
+    renderSettingsDialog();
+    R.pendingReadOnClose = S.readWordsAloud;
   });
 
   el.togglePhonics.addEventListener("click", () => {

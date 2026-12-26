@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feel the Year</title>
+<meta name="description" content="Watch the year pass. One tap a day keeps it in balance.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#201411">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Feel the Year">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2096%2096'%3E%3Crect%20width='96'%20height='96'%20rx='18'%20fill='%23201411'/%3E%3Crect%20x='43'%20y='54'%20width='10'%20height='42'%20fill='%23f6dfc4'/%3E%3Cpath%20d='M48%2062C28%2062%2024%2043%2037%2030C40%2038%2045%2036%2048%208C64%2024%2074%2042%2065%2055C62%2060%2055%2062%2048%2062Z'%20fill='%23ff7a1f'/%3E%3Cpath%20d='M48%2060C37%2060%2038%2046%2047%2035C55%2042%2059%2049%2056%2055C55%2058%2051%2060%2048%2060Z'%20fill='%23ffd873'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Big+Shoulders+Display:wght@800&display=swap">
+<script data-goatcounter="https://zayngames.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+/* Layout: one full-screen picture of the year (a single big button), a small bar with three look dots and "?",
+   and a white help sheet over it. The ground colour follows the look and how many days were missed. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--g);color:var(--i);font:600 17px/1.35 'Barlow Semi Condensed',system-ui,sans-serif;transition:background .8s;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #ff8a2b;outline-offset:2px}
+main{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) max(8px,env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+#stage{flex:1;min-height:0;display:flex;outline-offset:-4px}
+#stage svg{width:100%;height:100%;display:block}
+nav{flex:none;display:flex;align-items:center;justify-content:center;height:52px;position:relative}
+nav .look{width:48px;height:48px;display:grid;place-items:center}
+nav .look::before{content:"";width:10px;height:10px;border-radius:9px;background:currentColor;opacity:.3;transition:.3s}
+nav .look[aria-pressed=true]::before{width:26px;opacity:.9}
+#help{position:absolute;right:14px;width:48px;height:48px;font-size:20px;font-weight:700;opacity:.65}
+#back{position:absolute;left:14px;height:44px;padding:0 14px;border-radius:12px;background:#e2470d;color:#fff}
+[hidden]{display:none!important}
+.o{transform-box:view-box}.c{transform-box:fill-box;transform-origin:center}.b{transform-box:fill-box;transform-origin:50% 100%}
+#sheet{position:fixed;inset:0;background:#fff;color:#201411;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+#sheet>div{max-width:440px;margin:auto}
+h1{font:800 46px/1 'Big Shoulders Display',sans-serif;margin:0 0 18px}h2{font-size:20px;font-weight:700;margin:26px 0 6px}
+p{margin:0 0 10px}ol{margin:0;padding-left:22px}li{margin-bottom:6px}
+.try{display:flex;flex-wrap:wrap;gap:8px}.try button{flex:1 1 28%;min-height:46px;border-radius:12px;background:#f3e6da}
+#arcade{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;color:#8a2c0a}
+#go{width:100%;min-height:54px;border-radius:16px;background:#c93d08;color:#fff;font-size:20px;font-weight:700;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+<button id="stage" aria-label="The year. Tap once when you have done one focused sprint today"></button>
+<nav>
+<button id="back" hidden aria-label="Back to today">Today</button>
+<button class="look" data-k="fuse" aria-label="Fuse look"></button>
+<button class="look" data-k="level" aria-label="Level look"></button>
+<button class="look" data-k="rings" aria-label="Rings look"></button>
+<button id="help" aria-label="How it works">?</button>
+</nav>
+</main>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="t" hidden><div>
+<h1 id="t">Feel the Year</h1>
+<p>Bright is the time you have left. It shrinks as the year goes by.</p>
+<p>Each day, do one short, focused sprint on something that matters. Then tap the picture once.</p>
+<p>Miss a day and it slips out of balance. One tap brings it back.</p>
+<h2>Reading this look</h2><p id="read"></p>
+<p>Use the three dots at the bottom to change the look.</p>
+<div id="ios"><h2>Put it on your iPhone</h2>
+<p>Do this first, before you start tapping:</p>
+<ol><li>Open this page in Safari.</li><li>Tap Share. It may be behind the three dots.</li><li>Scroll down and tap Add to Home Screen, then Add.</li><li>Open it from the new icon.</li></ol></div>
+<h2>See it move</h2>
+<div class="try"><button data-d="1">Day</button><button data-d="2">Week</button><button data-d="3">Month</button><button data-d="4">Quarter</button><button data-d="5">Year</button><button data-d="0">3 missed days</button></div>
+<button id="go">Start</button>
+<a id="arcade" href="../">← Arcade</a>
+</div></div>
+<script>
+'use strict';
+/* Feel the Year: facts() turns a date into what is gone and left, draw[look]() paints it as SVG, render() shows it.
+   On each look, time that turned over since the last look plays a stronger motion the bigger the unit.
+   One tap marks today's sprint; missed days tilt or dim the picture. Taps are saved only on this device. */
+const $ = s => document.querySelector(s), DAY = 864e5;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const LOOKS = {
+  fuse: 'Each rope is a quarter and each dash is a week. The matches are the days of this week, and the lit one is today, burning down.',
+  level: 'From top to bottom: quarters, months, weeks, the days of this week, and today. The numbers are what is left.',
+  rings: 'From the outside in: quarters, months, weeks, and the hours of today. The bars below are the days of this week.'
+};
+
+/* ---------- saved data ---------- */
+const dayNo = d => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('zayn-feel-the-year-v1') || '{}') || {}; } catch (e) {}
+const real = {
+  done: new Set(Array.isArray(saved.done) ? saved.done : []),
+  start: saved.start || dayNo(new Date()),
+  seen: saved.seen || 0,
+  look: LOOKS[saved.look] ? saved.look : 'fuse',
+  met: !!saved.met
+};
+function save() {
+  try {
+    localStorage.setItem('zayn-feel-the-year-v1', JSON.stringify({ ...real, done: [...real.done].sort((a, b) => a - b).slice(-400) }));
+  } catch (e) {}
+}
+
+/* ---------- time ---------- */
+function facts(date, done, start) {
+  const y = date.getFullYear(), m = date.getMonth(), jan = Date.UTC(y, 0, 1) / DAY, dn = dayNo(date);
+  const N = Date.UTC(y + 1, 0, 1) / DAY - jan, n = dn - jan;
+  const f = (date.getHours() + date.getMinutes() / 60) / 24, q = Math.floor(m / 3), dow = (date.getDay() + 6) % 7;
+  const ms = Array.from({ length: 13 }, (_, i) => Date.UTC(y, i, 1) / DAY - jan), qs = [ms[0], ms[3], ms[6], ms[9], ms[12]];
+  const mon = (7 - (new Date(y, 0, 1).getDay() + 6) % 7) % 7; // first Monday of the year
+  let slip = 0;
+  if (!done.has(dn)) for (let x = dn - 1; x >= start && !done.has(x) && slip < 3; x--) slip++;
+  return { n, N, f, m, q, dow, ms, qs, mon, slip, weeks: Math.ceil((N - mon) / 7), w: Math.floor((n - mon) / 7),
+    did: Array.from({ length: 7 }, (_, i) => done.has(dn - dow + i)), hrs: Math.floor(24 - f * 24) };
+}
+function crossed(a, b) { // the biggest thing that turned over: 1 day, 2 week, 3 month, 4 quarter, 5 year
+  if (dayNo(b) <= dayNo(a)) return 0;
+  const wk = d => Math.floor((dayNo(d) + 3) / 7), Q = d => Math.floor(d.getMonth() / 3);
+  if (a.getFullYear() !== b.getFullYear()) return 5;
+  if (Q(a) !== Q(b)) return 4;
+  if (a.getMonth() !== b.getMonth()) return 3;
+  return wk(a) !== wk(b) ? 2 : 1;
+}
+
+/* ---------- drawing: each look returns [svg, ground, ink] in a 390 x 640 space ---------- */
+const R = (x, y, w, h, r, c, more = '') => w <= 0 || h <= 0 ? '' : `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="${Math.min(r, w / 2, h / 2).toFixed(2)}" fill="${c}" ${more}/>`;
+const C = (x, y, r, c, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${more}/>`;
+const T = (x, y, s, c, t, more = '') => `<text x="${x}" y="${y}" font-size="${s}" fill="${c}" ${more}>${t}</text>`;
+
+const draw = {
+  level(t) {
+    const W = 290, x0 = 20, row = (k, cur, frac, y, h, gap, r, c, lv) => {
+      const w = (W - gap * (k - 1)) / k; let s = '';
+      for (let i = 0; i < k; i++) {
+        const x = x0 + i * (w + gap), left = w * (1 - (i < cur ? 1 : i > cur ? 0 : frac));
+        s += `<g class="c" data-row="${lv}" data-i="${i / k}">${R(x, y, w, h, r, c, 'fill-opacity=".17"')}${R(x + w - left, y, left, h, r, c)}</g>`;
+      }
+      return s;
+    };
+    let s = row(4, t.q, (t.n + t.f - t.qs[t.q]) / (t.qs[t.q + 1] - t.qs[t.q]), 40, 116, 9, 12, '#ff7a59', 4)
+      + row(12, t.m, (t.n + t.f - t.ms[t.m]) / (t.ms[t.m + 1] - t.ms[t.m]), 176, 80, 5, 5, '#ffc94d', 3)
+      + row(t.weeks, t.w, (t.dow + t.f) / 7, 276, 42, 2.2, 1.6, '#7fe0c3', 2);
+    for (let i = 0; i < 7; i++) {
+      const now = i === t.dow, x = 39 + i * 42;
+      s += `<g class="c" ${now ? 'data-today' : ''}>${C(x, 362, 17.5, '#fff', `fill-opacity="${i > t.dow ? 1 : now ? .3 : 0}" stroke="${now ? '#ff7a59' : i > t.dow ? '#fff' : 'rgba(255,255,255,.38)'}" stroke-width="3"`)}${t.did[i] ? C(x, 362, 6.5, '#ff7a59') : ''}</g>`;
+    }
+    const tw = W * (1 - t.f);
+    s += R(x0, 408, W, 176, 20, '#6ec5ff', 'fill-opacity=".17"') + R(x0 + W - tw, 408, tw, 176, 20, '#6ec5ff');
+    for (let i = 1; i < 24; i++) { const big = i % 6 === 0; s += R(x0 + i * W / 24 - .75, big ? 408 : 552, 1.5, big ? 176 : 32, 0, '#0f3432', 'fill-opacity=".75"'); }
+    [[3 - t.q, 110, '#ff7a59', 40], [11 - t.m, 226, '#ffc94d', 32], [t.weeks - 1 - Math.max(0, t.w), 305, '#7fe0c3', 25], [6 - t.dow, 371, '#fff', 28], [t.hrs + 'h', 508, '#6ec5ff', 30]]
+      .forEach(([v, y, c, z]) => s += T(374, y, z, c, v, 'text-anchor="end" font-weight="700"'));
+    return [`<g class="o" id="card" style="transform-origin:195px 312px"><g class="o" data-bal style="transform-origin:195px 312px">${s}</g></g>`, '#0f3432', '#fff'];
+  },
+
+  fuse(t) {
+    const L = 22, W = 346, Y = q => 46 + q * 46, now = t.n + t.f, k = t.slip;
+    const px = (d, q) => L + (d - t.qs[q]) / (t.qs[q + 1] - t.qs[q]) * W;
+    const ground = ['#201411', '#201a1b', '#1f2127', '#1d2733'][k], rope = ['#f6dfc4', '#ddd0c0', '#b9bcc0', '#93a1b1'][k];
+    let s = '', trail = '';
+    for (let q = 0; q < 4; q++) for (let a = t.qs[q]; a < t.qs[q + 1];) {
+      const b = Math.min(t.qs[q + 1], a + (((t.mon - a) % 7 + 7) % 7 || 7)), cut = Math.max(a, Math.min(b, now));
+      if (cut - a > .7) s += R(px(a, q) + 1.5, Y(q) - 2, px(cut, q) - px(a, q) - 3, 4, 2, '#8d7469', 'fill-opacity=".8"');
+      if (b - cut > .3) s += R(px(cut, q) + 1.5, Y(q) - 8, px(b, q) - px(cut, q) - 3, 16, 4, rope);
+      a = b;
+    }
+    for (let m = 0; m < 12; m++) { const q = Math.floor(m / 3); s += C((px(t.ms[m], q) + 2).toFixed(1), Y(q) - 17, 3, t.ms[m] <= t.n ? '#8d7469' : '#ffb27a'); }
+    [0, 0, 7, 31, 92, 366].forEach((span, lv) => { if (span) for (let q = 0; q <= t.q; q++) {
+      const a = Math.max(t.qs[q], now - span), b = Math.min(t.qs[q + 1], now);
+      if (b > a) trail += R(px(a, q), Y(q) - 11, px(b, q) - px(a, q), 22, 11, '#ff7a1f', `opacity="0" data-trail="${lv}"`);
+    } });
+    const ex = px(now, t.q).toFixed(1), ey = Y(t.q);
+    s = trail + s + `<g class="c" id="ember">${C(ex, ey, 32, 'url(#glow)', `opacity="${[1, .6, .25, 0][k]}"`)}${C(ex, ey, 10, ['#ff6a1f', '#d95a24', '#99584a', '#5d6b7b'][k])}${C(ex, ey, 4.5, ['#fff0b8', '#ffc98a', '#c98a78', '#8493a5'][k])}</g>`;
+    const left = t.N - 1 - t.n;
+    s += T(195, 344, 150, rope, left, 'text-anchor="middle" font-weight="800" font-family="Big Shoulders Display,sans-serif"') + T(195, 374, 20, '#c9b3a6', (left === 1 ? 'day' : 'days') + ' left', 'text-anchor="middle"');
+    const top = 436, bot = 606;
+    for (let i = 0; i < 7; i++) {
+      const x = 36 + i * 53;
+      if (i < t.dow) s += `<path d="M${x} 584 L${x - 2} 566 L${x + 8} 550 L${x} 536" fill="none" stroke="#8d7469" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>` + R(x - 6, 584, 12, 22, 3, rope) + (t.did[i] ? C(x, 536, 7, '#ff8a2b') : '');
+      else if (i > t.dow) s += R(x - 6, top, 12, bot - top, 3, rope) + `<ellipse cx="${x}" cy="${top}" rx="9" ry="12" fill="#e8452c"/>`;
+      else {
+        const y = top + (bot - 22 - top) * t.f;
+        s += R(x - 6, y, 12, bot - y, 3, rope) + (t.did[i] ? C(x, 622, 6.5, '#ff8a2b') : '');
+        s += k === 3 ? `<path d="M${x} ${y - 8} c-14 -14 14 -26 0 -40 c-9 -10 6 -18 3 -28" fill="none" stroke="#b7bfca" stroke-width="4" stroke-linecap="round" opacity=".45"/>` : '';
+        s += `<g transform="translate(${x} ${y})"><g data-bal class="flame"><g class="b" id="flame">${C(0, -18, 46, 'url(#glow)')}<path d="M0 6 C-18 6 -20 -12 -9 -24 C-6 -16 -2 -18 0 -45 C14 -30 21 -13 15 -1 C12 5 6 6 0 6Z" fill="#ff7a1f"/><path d="M0 5 C-9 5 -9 -8 -1 -19 C6 -12 10 -6 8 0 C6 3 3 5 0 5Z" fill="#ffd873"/></g></g></g>`;
+      }
+    }
+    return [`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ff8a2b" stop-opacity=".85"/><stop offset=".4" stop-color="#ff5a14" stop-opacity=".32"/><stop offset="1" stop-color="#ff5a14" stop-opacity="0"/></radialGradient></defs>${s}`, ground, '#f6dfc4'];
+  },
+
+  rings(t) {
+    const X = 195, Y = 200, P = (r, a) => { const z = (a - 90) * Math.PI / 180; return `${(X + r * Math.cos(z)).toFixed(2)} ${(Y + r * Math.sin(z)).toFixed(2)}`; };
+    const arc = (r, a, b) => b - a < .2 ? '' : `M${P(r, a)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${P(r, b)}`;
+    const ring = (id, k, cur, frac, r, gap, c, pale, w, thin) => {
+      let gone = '', left = '';
+      for (let i = 0; i < k; i++) { const s = 360 / k, a = i * s + gap / 2, b = a + s - gap, g = a + (b - a) * (i < cur ? 1 : i > cur ? 0 : frac); gone += arc(r, a, g); left += arc(r, g, b); }
+      return `<g data-bal data-k="${id}"><g class="o" data-ring="${id}" style="transform-origin:${X}px ${Y}px"><path d="${gone}" fill="none" stroke="${pale}" stroke-width="${thin}"/><path d="${left}" fill="none" stroke="${c}" stroke-width="${w}"/></g></g>`;
+    };
+    let s = ring(4, 4, t.q, (t.n + t.f - t.qs[t.q]) / (t.qs[t.q + 1] - t.qs[t.q]), 166, 4, '#2447f9', '#c9d1fb', 32, 7)
+      + ring(3, 12, t.m, (t.n + t.f - t.ms[t.m]) / (t.ms[t.m + 1] - t.ms[t.m]), 129, 5, '#e0246f', '#f7c3d8', 22, 6)
+      + ring(2, t.weeks, t.w, (t.dow + t.f) / 7, 100, 2.6, '#1b1d2a', '#b9bccb', 18, 4.5);
+    const a = t.f * 360;
+    s += `<g data-bal data-k="1"><g class="o" id="mid" style="transform-origin:${X}px ${Y}px">${C(X, Y, 74, a < .2 ? '#ff8a1f' : '#ffe3cc')}${a < .2 ? '' : `<path d="M${X} ${Y}L${P(74, a)}A74 74 0 ${a < 180 ? 1 : 0} 1 ${P(74, 360)}Z" fill="#ff8a1f"/>`}${C(X, Y, 32, '#f7f7fb')}${T(X, Y + 11, 31, '#1b1d2a', t.hrs, 'text-anchor="middle" font-weight="700"')}</g></g>`;
+    for (let i = 0; i < 7; i++) {
+      const x = 16 + i * 53, h = i < t.dow ? 0 : i > t.dow ? 176 : 176 * (1 - t.f);
+      s += `<g class="b" ${i === t.dow ? 'data-today' : ''} data-bar="${i}">${R(x, 424, 40, 176, 11, i < t.dow ? '#e3e4ee' : '#ffe3cc')}${R(x, 600 - h, 40, h, 11, '#ff8a1f')}${t.did[i] ? C(x + 20, 580, 7.5, '#1b1d2a') : ''}</g>`;
+    }
+    return [s, '#f7f7fb', '#1b1d2a'];
+  }
+};
+
+/* ---------- balance and motion ---------- */
+function pose(look, el, k) { // where a part sits after k missed days
+  if (look === 'level') return `rotate(${[0, 2.6, 5.4, 9][k]}deg) scale(${[1, .97, .92, .86][k]})`;
+  if (look === 'fuse') return `scale(${[1, .68, .4, 0][k]})`;
+  const o = { 4: [0, 0], 3: [3.4, -2.6], 2: [-5.4, 4.6], 1: [8, 5.6] }[el.dataset.k];
+  return `translate(${o[0] * k}px, ${o[1] * k}px)`;
+}
+let slipShown = 0;
+const go = (el, frames, ms, delay = 0, easing = 'ease-out') => el && !calm.matches && el.animate && el.animate(frames, { duration: ms, delay, easing });
+function render(view, lv = 0, tapped = false) {
+  const t = facts(view.date, view.done, view.start), look = real.look, [svg, ground, ink] = draw[look](t);
+  const stage = $('#stage');
+  stage.innerHTML = `<svg viewBox="0 0 390 640" aria-hidden="true" font-family="Barlow Semi Condensed,sans-serif" font-weight="600">${svg}</svg>`;
+  document.body.style.setProperty('--g', ground); document.body.style.setProperty('--i', ink);
+  $('meta[name=theme-color]').content = ground;
+  const all = s => stage.querySelectorAll(s);
+  all('[data-bal]').forEach(el => {
+    const to = pose(look, el, t.slip); el.style.transform = to;
+    if (slipShown !== t.slip) go(el, [{ transform: pose(look, el, slipShown) }, { transform: to }], 900, 0, 'cubic-bezier(.3,1.9,.45,1)');
+  });
+  slipShown = t.slip;
+  if (lv || tapped) move(look, lv, tapped, stage, all);
+}
+function move(look, lv, tapped, stage, all) {
+  const p = lv || 2.4; // strength: grows from a day to a year
+  if (look === 'level') {
+    all('[data-row]').forEach(el => { if (lv >= +el.dataset.row) go(el, [{ transform: 'none' }, { transform: `translateY(${-6 - lv * 2}px)`, offset: .4 }, { transform: 'translateY(3px)', offset: .75 }, { transform: 'none' }], 450 + lv * 80, el.dataset.i * 420); });
+    go(stage.querySelector('[data-today]'), [{ transform: 'scale(1.35)' }, { transform: 'scale(.9)', offset: .6 }, { transform: 'none' }], 700);
+    if (lv > 1) go(stage.querySelector('#card'), [{ transform: 'none' }, { transform: `scale(${1 - lv * .018}) rotate(${lv > 3 ? -lv * .5 : 0}deg)`, offset: .18 }, { transform: `scale(${1 + lv * .009}) rotate(${lv > 3 ? lv * .35 : 0}deg)`, offset: .45 }, { transform: 'none' }], 500 + lv * 130);
+  } else if (look === 'fuse') {
+    all('[data-trail]').forEach(el => { if (+el.dataset.trail === lv) go(el, [{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 0 }], 800 + lv * 260); });
+    go(stage.querySelector('#ember'), [{ transform: 'none' }, { transform: `scale(${1.2 + p * .75})`, offset: .3 }, { transform: 'none' }], 650 + p * 180);
+    go(stage.querySelector('#flame'), [{ transform: 'scale(.2)' }, { transform: `scale(${1.2 + p * .08},${1.4 + p * .12})`, offset: .45 }, { transform: 'scale(.92,.86)', offset: .7 }, { transform: 'none' }], 850);
+  } else {
+    all('[data-ring]').forEach(el => { if (lv >= +el.dataset.ring) go(el, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${lv > 4 ? 720 : 360}deg)` }], 800 + lv * 280, 0, 'cubic-bezier(.4,0,.15,1)'); });
+    go(stage.querySelector('#mid'), [{ transform: 'none' }, { transform: 'scale(.84)', offset: .25 }, { transform: 'scale(1.08)', offset: .6 }, { transform: 'none' }], 500 + p * 100);
+    all('[data-bar]').forEach(el => { if (lv > 1 || 'today' in el.dataset) go(el, [{ transform: 'none' }, { transform: 'scaleY(1.08)', offset: .5 }, { transform: 'none' }], 600, lv > 1 ? el.dataset.bar * 60 : 0); });
+  }
+}
+
+/* ---------- running ---------- */
+let demo = null, timer = 0;
+const today = () => ({ date: new Date(), done: real.done, start: real.start });
+const show = (lv, tapped) => render(demo || today(), lv, tapped);
+function turn(from, to, lv) { // draw the old moment, then let time turn over
+  clearTimeout(timer); render(from);
+  timer = setTimeout(() => render(to, lv), 750);
+}
+function look() { // called whenever the person looks at it
+  if (demo || document.hidden || !$('#sheet').hidden) return;
+  const now = new Date(), was = real.seen ? new Date(real.seen) : now, lv = crossed(was, now);
+  if (lv) turn({ ...today(), date: was }, { ...today(), date: now }, lv);
+  else { clearTimeout(timer); show(); }
+  real.seen = +now; save();
+}
+function endDemo() { demo = null; clearTimeout(timer); $('#back').hidden = true; look(); }
+function startDemo(kind) {
+  const y = new Date().getFullYear(), at = (m, d, h) => new Date(y, m, d, h);
+  let monday = 10; while (new Date(y, 4, monday).getDay() !== 1) monday++;
+  const b = [at(4, monday + 5, 14), at(4, monday + 2, 7), at(4, monday, 7), at(5, 1, 7), at(6, 1, 7), new Date(y + 1, 0, 1, 7)][kind];
+  const d = dayNo(b), done = new Set(); for (let i = 1; i < 9; i++) if (kind || i > 3) done.add(d - i);
+  const a = new Date(b.getFullYear(), b.getMonth(), b.getDate() - 1, 23, 45);
+  demo = { date: b, done, start: d - 8 };
+  $('#back').hidden = false; $('#sheet').hidden = true;
+  turn(kind ? { ...demo, date: a } : { ...demo, done: new Set([...done, d - 1, d - 2, d - 3]) }, demo, +kind);
+}
+function pick(k) {
+  real.look = k; save(); $('#read').textContent = LOOKS[k];
+  document.querySelectorAll('.look').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  clearTimeout(timer); slipShown = facts((demo || today()).date, (demo || today()).done, (demo || today()).start).slip; show();
+}
+$('#stage').onclick = () => {
+  clearTimeout(timer);
+  const v = demo || today(); v.done.add(dayNo(v.date));
+  if (!demo) save();
+  show(0, true);
+};
+$('#help').onclick = () => { $('#sheet').hidden = false; $('#sheet').scrollTop = 0; $('#go').textContent = real.met ? 'Close' : 'Start'; };
+$('#go').onclick = () => { real.met = true; $('#sheet').hidden = true; endDemo(); };
+$('#back').onclick = endDemo;
+document.querySelectorAll('.look').forEach(b => b.onclick = () => pick(b.dataset.k));
+document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => startDemo(+b.dataset.d));
+document.addEventListener('visibilitychange', look);
+addEventListener('pageshow', e => e.persisted && look());
+setInterval(look, 60000);
+
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+$('#ios').hidden = installed || !(/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+pick(real.look);
+if (real.met) look(); else $('#help').onclick();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {}); // offline play, like the other games
+</script>
+</body>
+</html>

@@ -18,14 +18,14 @@
 ## 2. Zero-Build Static Architecture
 
 - **100% static HTML, CSS, and vanilla JavaScript.** No npm, no `package.json`, no bundlers, no frameworks, and no build step.
-- **Offline PWA:** [sw.js](sw.js) precaches every game on first visit (`CACHE = "zayn-arcade-v15"` at time of writing) alongside [manifest.webmanifest](manifest.webmanifest).
+- **Offline PWA:** [sw.js](sw.js) precaches every game on first visit (`CACHE = "zayn-arcade-v16"` at time of writing) alongside [manifest.webmanifest](manifest.webmanifest).
 - **Default game structure:** One self-contained `<folder>/index.html` with inline `<style>`, inline `<script>`, inline SVG artwork, and synthesized Web Audio sound effects.
 - **Intentional exceptions:**
   - `spelling/words.js` — separate word-list file so school lists can be swapped without editing `spelling/index.html`.
   - `reading/words.js` (+ `reading/audio/*.mp3`) — separate book sections, custom SVG artwork, and Daddy's 40 voice recordings so new book sections and clips can be added cleanly without editing `reading/index.html`.
   - `party/js/` — modular native ES modules (no bundler) powering the 40-game Party Arena (`config.js`, `engine.js`, `controls.js`, `audio.js`, `main.js`, plus `games/*.js`).
 
-### Active Games (14 Folders — Preserve Unrelated Games Untouched)
+### Active Games (15 Folders — Preserve Unrelated Games Untouched)
 
 | Folder | Game | Structure |
 | --- | --- | --- |
@@ -43,6 +43,7 @@
 | `balloons/` | Balloon Pop | Single-file `index.html` |
 | `nails/` | Glow Nail Salon | Single-file `index.html` |
 | `reading/` | Zahra's Reading Book | `index.html` + `words.js` + `audio/*.mp3` |
+| `year/` | Feel the Year (for grown-ups: a year tracker, no sound, own calm look and fonts) | Single-file `index.html` |
 
 ---
 

@@ -1,0 +1,3363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zahra's Racing Game">
+<meta name="theme-color" content="#c026d3">
+<title>Zahra's Racing Game</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2222%22%20fill%3D%22%23c026d3%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2256%22%20width%3D%2276%22%20height%3D%2226%22%20rx%3D%2213%22%20fill%3D%22%23fdf4ff%22%20stroke%3D%22%234c1d6e%22%20stroke-width%3D%223.5%22/%3E%3Cline%20x1%3D%2218%22%20y1%3D%2269%22%20x2%3D%2274%22%20y2%3D%2269%22%20stroke%3D%22%23ec4899%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%227%206%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M26%2044L32%2024L44%2034L48%2020L52%2034L64%2024L70%2044Z%22%20fill%3D%22%23fde047%22%20stroke%3D%22%234c1d6e%22%20stroke-width%3D%223.5%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2269%22%20r%3D%229%22%20fill%3D%22%23ec4899%22%20stroke%3D%22%234c1d6e%22%20stroke-width%3D%223%22/%3E%3Ccircle%20cx%3D%2266%22%20cy%3D%2269%22%20r%3D%228%22%20fill%3D%22%2338bdf8%22%20stroke%3D%22%234c1d6e%22%20stroke-width%3D%223%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;700;800&display=swap">
+<script data-goatcounter="https://zayngames.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+/* Layout: a bright rainbow racetrack stage filling 100dvh with a compact top HUD,
+   opponent lobby + Crown Trophy Shelf, a 2-lane live race track over the left-picture
+   and right-word-cards duel, and a celebratory Victory Podium / Rematch screen.
+   Settings live inside a native modal <dialog> with light-dismiss and scroll containment. */
+:root{
+  --bg-1:#faf0ff;
+  --bg-2:#ffe4f4;
+  --bg-3:#e6f6ff;
+  --ink:#2b114c;
+  --ink-soft:#5b3582;
+  --pink:#ec4899;
+  --pink-bright:#ff5fb2;
+  --pink-pale:#fce7f3;
+  --purple:#9333ea;
+  --purple-mid:#a855f7;
+  --purple-soft:#c084fc;
+  --purple-pale:#f3e8ff;
+  --gold:#fbbf24;
+  --gold-deep:#d97706;
+  --mint:#34d399;
+  --mint-deep:#059669;
+  --sky:#38bdf8;
+  --card:#ffffff;
+  --border:#d8b4fe;
+  --display:"Baloo 2","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;
+  --reader:"Andika","Baloo 2","Comic Sans MS",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;
+  min-height:100dvh;
+  background-color:var(--bg-2);
+  background-image:
+    radial-gradient(circle at 10% 12%, rgba(255,255,255,0.9) 0 4px, transparent 5px),
+    radial-gradient(circle at 88% 16%, rgba(253,224,71,0.5) 0 5px, transparent 6px),
+    radial-gradient(circle at 80% 85%, rgba(56,189,248,0.28) 0 7px, transparent 8px),
+    radial-gradient(circle at 16% 84%, rgba(236,72,153,0.24) 0 6px, transparent 7px),
+    linear-gradient(148deg, var(--bg-1) 0%, var(--bg-2) 48%, var(--bg-3) 100%);
+  color:var(--ink);
+  font-family:var(--display);
+  overflow-wrap:break-word;
+  touch-action:manipulation;
+}
+button,a{font-family:inherit;color:inherit}
+:where(a:any-link,button):focus-visible{
+  outline:3px solid var(--purple);
+  outline-offset:3px;
+}
+[hidden]{display:none!important}
+.visually-hidden:where(:not(:focus-within,:active)){
+  position:absolute!important;
+  clip-path:inset(50%)!important;
+  overflow:hidden!important;
+  width:1px!important;
+  height:1px!important;
+  margin:-1px!important;
+  padding:0!important;
+  border:0!important;
+  white-space:nowrap!important;
+}
+
+.app{
+  min-height:100dvh;
+  height:100dvh;
+  max-width:1280px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:
+    max(8px,env(safe-area-inset-top,0px))
+    max(14px,env(safe-area-inset-right,0px))
+    max(8px,env(safe-area-inset-bottom,0px))
+    max(14px,env(safe-area-inset-left,0px));
+}
+
+/* ---------- Top HUD ---------- */
+.hud{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex:none;
+  min-block-size:46px;
+}
+.hud-left,.hud-right{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:none;
+}
+.pill-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-block-size:46px;
+  min-inline-size:46px;
+  padding:0 14px;
+  border:2.5px solid var(--border);
+  border-radius:999px;
+  background:rgba(255,255,255,0.92);
+  box-shadow:0 3px 0 rgba(76,29,110,0.14);
+  font-size:16px;
+  font-weight:700;
+  text-decoration:none;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:transform .12s, background-color .12s, border-color .12s;
+}
+.pill-btn:hover{background:#fff;border-color:var(--purple-mid)}
+.pill-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(76,29,110,0.14)}
+.icon-only{padding:0;width:46px;font-size:21px}
+
+.crown-bar{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  flex:1;
+  min-inline-size:0;
+  padding:4px 14px;
+  border-radius:999px;
+  background:rgba(255,255,255,0.88);
+  border:2.5px solid rgba(236,72,153,0.35);
+  box-shadow:0 3px 0 rgba(76,29,110,0.08);
+}
+.crown-slots{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.crown-slot{
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:16px;
+  line-height:1;
+  background:var(--purple-pale);
+  border:2px dashed #c084fc;
+  color:rgba(91,53,130,0.35);
+}
+.crown-slot.won{
+  background:linear-gradient(135deg,#fef9c3,#fde047);
+  border:2px solid #d97706;
+  color:var(--ink);
+  box-shadow:0 2px 5px rgba(217,119,6,0.28);
+}
+.crown-label{
+  font-size:15px;
+  font-weight:800;
+  color:var(--ink);
+  white-space:nowrap;
+}
+.mode-tag{
+  font-size:13px;
+  font-weight:700;
+  color:var(--ink-soft);
+  background:var(--purple-pale);
+  padding:2px 10px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+
+/* ---------- Main Stage ---------- */
+main{
+  flex:1;
+  min-height:0;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+
+/* ---------- Lobby / Rival Picker Screen ---------- */
+.lobby-screen{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  gap:clamp(6px,1.5vh,14px);
+  text-align:center;
+  padding:4px 2px 6px;
+}
+.lobby-head{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  flex:none;
+}
+.title-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:rgba(255,255,255,0.92);
+  border:2.5px solid #f9a8d4;
+  color:var(--pink);
+  font-weight:800;
+  font-size:clamp(13px,1.8vw,16px);
+  padding:2px 14px;
+  border-radius:999px;
+  box-shadow:0 3px 0 rgba(236,72,153,0.16);
+}
+.lobby-head h1{
+  margin:0;
+  font-size:clamp(26px,5.2vw,48px);
+  line-height:1.04;
+  color:var(--ink);
+  text-shadow:0 3px 0 #ffffff, 0 6px 18px rgba(147,51,234,0.22);
+  text-wrap:balance;
+}
+.lobby-sub{
+  margin:0;
+  font-size:clamp(14px,2vw,19px);
+  color:var(--ink-soft);
+  font-weight:700;
+  max-width:46ch;
+}
+
+.rival-grid{
+  flex:1;
+  min-height:0;
+  width:100%;
+  max-width:980px;
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0,1fr));
+  grid-template-rows:repeat(2, minmax(0,1fr));
+  gap:clamp(8px,1.6vw,14px);
+  align-items:stretch;
+}
+.rival-card{
+  position:relative;
+  min-height:0;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:clamp(8px,1.3vh,14px) 10px;
+  border-radius:24px;
+  border:3.5px solid #e9d5ff;
+  background:rgba(255,255,255,0.92);
+  box-shadow:0 6px 0 rgba(76,29,110,0.14), 0 10px 20px rgba(76,29,110,0.06);
+  cursor:pointer;
+  text-align:center;
+  transition:transform .14s ease, border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
+}
+.rival-card:hover{
+  transform:translateY(-2px);
+  border-color:var(--pink-bright);
+}
+.rival-card:active{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 rgba(76,29,110,0.14);
+}
+.rival-card[aria-pressed="true"]{
+  border-color:var(--pink);
+  background:linear-gradient(160deg,#fff5fb 0%,#f5ebff 100%);
+  box-shadow:0 6px 0 rgba(219,39,119,0.28), 0 0 0 4px rgba(236,72,153,0.22);
+}
+.rival-art{
+  width:clamp(54px,10vh,86px);
+  height:clamp(54px,10vh,86px);
+  flex:none;
+  filter:drop-shadow(0 4px 8px rgba(76,29,110,0.14));
+}
+.rival-art svg{width:100%;height:100%;display:block}
+.rival-name{
+  font-size:clamp(18px,2.4vw,24px);
+  font-weight:800;
+  line-height:1.05;
+  color:var(--ink);
+}
+.rival-tier{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:clamp(11px,1.5vw,13px);
+  font-weight:800;
+  padding:2px 9px;
+  border-radius:999px;
+  background:var(--purple-pale);
+  color:var(--ink-soft);
+}
+.rival-tagline{
+  font-size:clamp(11px,1.4vw,13px);
+  font-weight:600;
+  color:var(--ink-soft);
+  line-height:1.2;
+}
+.rival-badge{
+  position:absolute;
+  top:7px;
+  right:8px;
+  font-size:12px;
+  font-weight:800;
+  padding:2px 8px;
+  border-radius:999px;
+  border:2px solid #fff;
+  box-shadow:0 2px 6px rgba(76,29,110,0.18);
+}
+.rival-badge.next-up{
+  background:linear-gradient(135deg,#fbbf24,#f97316);
+  color:#451a03;
+}
+.rival-badge.crowned{
+  background:linear-gradient(135deg,#fef08a,#fbbf24);
+  color:#451a03;
+}
+.rival-wins{
+  position:absolute;
+  top:7px;
+  left:8px;
+  font-size:12px;
+  font-weight:800;
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(255,255,255,0.9);
+  border:1.5px solid #e9d5ff;
+  color:var(--ink-soft);
+}
+
+.lobby-footer{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  flex-wrap:wrap;
+  width:100%;
+}
+.ride-picker{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 10px 4px 12px;
+  border-radius:999px;
+  background:rgba(255,255,255,0.9);
+  border:2.5px solid #e9d5ff;
+  box-shadow:0 3px 0 rgba(76,29,110,0.1);
+}
+.ride-label{
+  font-size:14px;
+  font-weight:800;
+  color:var(--ink-soft);
+  white-space:nowrap;
+}
+.ride-opt{
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  border:2.5px solid transparent;
+  background:var(--purple-pale);
+  display:grid;
+  place-items:center;
+  padding:4px;
+  cursor:pointer;
+  transition:transform .12s, border-color .12s, background-color .12s;
+}
+.ride-opt svg{width:100%;height:100%;display:block}
+.ride-opt[aria-pressed="true"]{
+  border-color:var(--pink);
+  background:#fff;
+  transform:scale(1.08);
+  box-shadow:0 2px 8px rgba(236,72,153,0.28);
+}
+
+.play-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-inline-size:210px;
+  min-block-size:62px;
+  padding:10px 30px;
+  border:4px solid #ffffff;
+  border-radius:999px;
+  background:linear-gradient(135deg,#c026d3 0%,#ec4899 52%,#fb7185 100%);
+  color:#ffffff;
+  font-size:clamp(22px,3.2vw,30px);
+  font-weight:800;
+  cursor:pointer;
+  box-shadow:0 7px 0 #86198f, 0 12px 24px rgba(192,38,211,0.3);
+  transition:transform .12s, box-shadow .12s;
+}
+.play-btn:hover{transform:translateY(-2px)}
+.play-btn:active{transform:translateY(4px);box-shadow:0 3px 0 #86198f}
+.secondary-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-inline-size:150px;
+  min-block-size:56px;
+  padding:8px 22px;
+  border:3.5px solid #d8b4fe;
+  border-radius:999px;
+  background:#ffffff;
+  color:var(--ink);
+  font-size:clamp(18px,2.5vw,22px);
+  font-weight:800;
+  cursor:pointer;
+  box-shadow:0 5px 0 rgba(126,34,206,0.2);
+  transition:transform .12s, border-color .12s;
+}
+.secondary-btn:hover{border-color:var(--pink)}
+.secondary-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(126,34,206,0.2)}
+
+/* ---------- Racing Screen: Track + Picture/Words Stage ---------- */
+.race-screen{
+  flex:1;
+  min-height:0;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(8px,1.4vh,12px);
+}
+
+/* 2-Lane Rainbow Visual Race Track */
+.race-track{
+  flex:none;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:8px 46px 8px 12px;
+  border-radius:22px;
+  background:linear-gradient(90deg, rgba(255,255,255,0.94) 0%, rgba(253,242,248,0.94) 55%, rgba(243,232,255,0.95) 100%);
+  border:3px solid #e9d5ff;
+  box-shadow:0 6px 0 rgba(126,34,206,0.12);
+  overflow:hidden;
+}
+.finish-flag{
+  position:absolute;
+  top:0;
+  right:0;
+  bottom:0;
+  width:38px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:
+    repeating-conic-gradient(#2d134d 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px;
+  border-left:3px solid #4c1d6e;
+}
+.finish-flag span{
+  background:rgba(255,255,255,0.92);
+  border-radius:999px;
+  padding:2px 4px;
+  font-size:17px;
+  line-height:1;
+  box-shadow:0 2px 4px rgba(0,0,0,0.2);
+}
+.lane{
+  display:grid;
+  grid-template-columns:86px minmax(0,1fr);
+  align-items:center;
+  gap:8px;
+}
+.lane-who{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:15px;
+  font-weight:800;
+  color:var(--ink);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.lane-status{
+  font-size:11px;
+  font-weight:800;
+  padding:1px 6px;
+  border-radius:999px;
+  background:#f3e8ff;
+  color:var(--ink-soft);
+}
+.lane-rail{
+  position:relative;
+  height:28px;
+  border-radius:999px;
+  background:#f3e8ff;
+  border:2px solid #e9d5ff;
+  overflow:visible;
+}
+.lane-rail::after{
+  content:"";
+  position:absolute;
+  inset:50% 10px auto 10px;
+  border-top:2px dashed rgba(147,51,234,0.22);
+  pointer-events:none;
+}
+.lane-fill{
+  position:absolute;
+  inset:0 auto 0 0;
+  width:0%;
+  border-radius:999px;
+  transition:width .24s cubic-bezier(.22,1,.36,1);
+}
+.lane-zahra .lane-fill{
+  background:linear-gradient(90deg,#f472b6,#ec4899,#c026d3);
+}
+.lane-rival .lane-fill{
+  background:var(--rival-grad, linear-gradient(90deg,#38bdf8,#6366f1));
+  transition:width .1s linear;
+}
+.racer-token{
+  position:absolute;
+  top:50%;
+  left:0%;
+  transform:translate(-50%,-50%);
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  background:#ffffff;
+  border:3px solid var(--pink);
+  box-shadow:0 3px 8px rgba(76,29,110,0.24);
+  display:grid;
+  place-items:center;
+  padding:2px;
+  z-index:2;
+  transition:left .24s cubic-bezier(.22,1,.36,1);
+}
+.lane-rival .racer-token{
+  border-color:var(--rival-color,#6366f1);
+  transition:left .1s linear;
+}
+.racer-token svg{width:100%;height:100%;display:block}
+.racer-token .zahra-badge{
+  position:absolute;
+  top:-5px;
+  right:-6px;
+  font-size:13px;
+  line-height:1;
+  filter:drop-shadow(0 1px 2px rgba(255,255,255,0.9));
+}
+.turbo-tag{
+  position:absolute;
+  right:8px;
+  top:50%;
+  transform:translateY(-50%);
+  padding:2px 10px;
+  border-radius:999px;
+  background:linear-gradient(135deg,#fef08a,#fbbf24);
+  border:2px solid #b45309;
+  color:#451a03;
+  font-size:13px;
+  font-weight:800;
+  z-index:3;
+  pointer-events:none;
+}
+
+/* Active Reading Duel: Left = Picture, Right = Word Choices */
+.game-stage{
+  flex:1;
+  min-height:0;
+  min-width:0;
+  display:grid;
+  grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);
+  gap:clamp(10px,2vw,22px);
+  align-items:stretch;
+  padding-bottom:2px;
+}
+.picture-panel{
+  min-height:0;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  background:rgba(255,255,255,0.9);
+  border:3.5px solid #e9d5ff;
+  border-radius:28px;
+  padding:clamp(8px,1.5vh,16px);
+  box-shadow:0 8px 0 rgba(126,34,206,0.12), 0 14px 28px rgba(76,29,110,0.08);
+}
+.picture-btn{
+  flex:1;
+  min-height:0;
+  min-width:0;
+  width:100%;
+  border:3px solid #f5d0fe;
+  border-radius:22px;
+  background:radial-gradient(circle at 50% 42%, #ffffff 0%, #fff7fc 65%, #f5ecff 100%);
+  padding:clamp(6px,1.4vh,14px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  box-shadow:inset 0 -5px 0 rgba(192,132,252,0.14);
+  transition:transform .16s ease, border-color .2s;
+  position:relative;
+}
+.picture-btn:hover{border-color:var(--pink-bright)}
+.picture-btn:active{transform:scale(0.985)}
+.picture-wrap{
+  width:100%;
+  height:100%;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.picture-wrap svg{
+  width:min(100%, 340px);
+  height:min(100%, 340px);
+  max-height:100%;
+  max-width:100%;
+  object-fit:contain;
+  filter:drop-shadow(0 8px 14px rgba(76,29,110,0.1));
+}
+.picture-wrap .emoji-fallback{
+  font-size:clamp(76px,20vmin,156px);
+  line-height:1;
+}
+.tap-sparkle{
+  position:absolute;
+  top:8px;
+  right:10px;
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.92);
+  border:2px solid #f9a8d4;
+  display:grid;
+  place-items:center;
+  font-size:18px;
+  box-shadow:0 2px 6px rgba(76,29,110,0.12);
+}
+
+.picture-bar{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.buddy-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-block-size:48px;
+  padding:4px 14px 4px 8px;
+  border-radius:999px;
+  border:2.5px solid #f9a8d4;
+  background:linear-gradient(135deg,#fff,#fce7f3);
+  box-shadow:0 3px 0 rgba(236,72,153,0.18);
+  font-weight:800;
+  font-size:15px;
+  color:var(--ink);
+  cursor:pointer;
+  transition:transform .14s;
+}
+.buddy-btn:active{transform:translateY(2px)}
+.buddy-avatar{
+  width:38px;
+  height:38px;
+  flex:none;
+  display:block;
+}
+.buddy-avatar svg{width:100%;height:100%;display:block}
+.hint-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-block-size:48px;
+  min-inline-size:94px;
+  padding:0 16px;
+  border-radius:999px;
+  border:2.5px solid #fcd34d;
+  background:linear-gradient(135deg,#fef9c3,#fde68a);
+  color:#581c87;
+  font-weight:800;
+  font-size:16px;
+  box-shadow:0 3px 0 #d97706;
+  cursor:pointer;
+  transition:transform .12s;
+}
+.hint-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #d97706}
+
+/* Right Word Choices Panel */
+.words-panel{
+  min-height:0;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:8px;
+}
+.prompt-bar{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:0 4px;
+  min-block-size:34px;
+}
+.prompt-text{
+  margin:0;
+  font-size:clamp(17px,2.2vw,23px);
+  font-weight:800;
+  color:var(--ink);
+  line-height:1.15;
+}
+.next-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-block-size:46px;
+  padding:0 18px;
+  border-radius:999px;
+  border:3px solid #ffffff;
+  background:linear-gradient(135deg,#10b981,#34d399);
+  color:#052e16;
+  font-size:18px;
+  font-weight:800;
+  box-shadow:0 4px 0 #047857;
+  cursor:pointer;
+}
+.next-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #047857}
+
+.words-list{
+  flex:1;
+  min-height:0;
+  min-width:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:clamp(8px,1.5vh,13px);
+  align-content:center;
+}
+.word-card{
+  min-block-size:62px;
+  min-inline-size:0;
+  width:100%;
+  border:4px solid #c084fc;
+  border-radius:24px;
+  background:var(--card);
+  color:var(--ink);
+  padding:clamp(7px,1.4vh,14px) 16px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  cursor:pointer;
+  box-shadow:0 6px 0 rgba(126,34,206,0.22), 0 8px 16px rgba(76,29,110,0.08);
+  transition:transform .15s ease, opacity .24s ease, border-color .18s ease, background-color .18s ease, box-shadow .15s ease;
+}
+.word-card:hover:not([aria-disabled="true"]):not(.matched){
+  border-color:var(--pink);
+  transform:translateY(-2px);
+  box-shadow:0 8px 0 rgba(236,72,153,0.26), 0 12px 20px rgba(76,29,110,0.12);
+}
+.word-card:active:not([aria-disabled="true"]):not(.matched){
+  transform:translateY(3px);
+  box-shadow:0 2px 0 rgba(126,34,206,0.22);
+}
+.word-phonics{
+  font-family:var(--reader);
+  font-size:clamp(15px,2.2vh,21px);
+  line-height:1.05;
+  color:#9333ea;
+  letter-spacing:0.06em;
+}
+.word-main{
+  font-family:var(--reader);
+  font-weight:700;
+  font-size:clamp(30px,5.8vh,54px);
+  line-height:1.06;
+  letter-spacing:0.02em;
+  color:var(--ink);
+}
+.word-main .first-letter{
+  display:inline-block;
+  transition:color .2s, transform .2s;
+}
+
+/* Gentle zero-negative-feedback tuck state (NO red, NO X, NO harsh shake!) */
+.word-card.tucked{
+  opacity:0.34;
+  transform:scale(0.96);
+  background:#f5effb;
+  border-color:#d8b4fe;
+  box-shadow:0 2px 0 rgba(126,34,206,0.1);
+  cursor:default;
+}
+.word-card.hint-glow{
+  border-color:#f59e0b;
+  background:linear-gradient(180deg,#fffef5,#fef3c7);
+}
+.word-card.hint-glow .first-letter{
+  color:var(--pink);
+  transform:scale(1.12);
+}
+.word-card.reading-now{
+  position:relative;
+  z-index:2;
+  border-color:var(--pink);
+  background:linear-gradient(135deg,#fff0f8 0%,#f3e8ff 100%);
+  box-shadow:0 7px 0 rgba(219,39,119,0.34), 0 0 0 6px rgba(236,72,153,0.28), 0 12px 22px rgba(147,51,234,0.22);
+  transform:scale(1.03);
+}
+.word-card.reading-now .word-main{color:#9d174d}
+.word-card.reading-now .word-phonics{color:#be185d}
+.word-card.matched{
+  background:linear-gradient(135deg,#ecfdf5 0%,#fef9c3 100%);
+  border-color:var(--mint-deep);
+  box-shadow:0 6px 0 #047857, 0 0 24px rgba(52,211,153,0.45);
+  transform:scale(1.04);
+  cursor:default;
+}
+.word-card.matched .word-main{color:#065f46}
+.word-card.faded-win{
+  opacity:0.38;
+  transform:scale(0.96);
+  pointer-events:none;
+}
+
+/* ---------- Victory Podium / Upbeat Rematch Screen ---------- */
+.finish-screen{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(8px,2vh,18px);
+  text-align:center;
+  padding:clamp(12px,2vh,22px);
+  background:rgba(255,255,255,0.9);
+  border:4px solid #f9a8d4;
+  border-radius:30px;
+  box-shadow:0 10px 0 rgba(192,38,211,0.16);
+}
+.podium-stage{
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:clamp(14px,3vw,28px);
+}
+.podium-slot{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+.podium-crown{
+  font-size:clamp(26px,4.5vw,38px);
+  line-height:1;
+}
+.podium-avatar{
+  width:clamp(68px,14vmin,108px);
+  height:clamp(68px,14vmin,108px);
+  filter:drop-shadow(0 6px 10px rgba(76,29,110,0.16));
+}
+.podium-avatar svg{width:100%;height:100%;display:block}
+.podium-step{
+  min-width:clamp(84px,16vw,130px);
+  padding:6px 12px;
+  border-radius:14px 14px 8px 8px;
+  font-weight:800;
+  font-size:clamp(14px,2vw,18px);
+  border:3px solid #4c1d6e;
+  color:var(--ink);
+}
+.podium-step.first{
+  background:linear-gradient(180deg,#fef08a,#fbbf24);
+  padding-top:12px;
+  padding-bottom:12px;
+}
+.podium-step.second{
+  background:linear-gradient(180deg,#f3e8ff,#e9d5ff);
+}
+.finish-screen h2{
+  margin:0;
+  font-size:clamp(26px,5vw,46px);
+  line-height:1.08;
+  color:var(--ink);
+  text-wrap:balance;
+}
+.finish-sub{
+  margin:0;
+  font-size:clamp(15px,2.2vw,20px);
+  color:var(--ink-soft);
+  font-weight:700;
+  max-width:44ch;
+}
+.mastered-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  max-width:680px;
+}
+.word-badge{
+  min-block-size:44px;
+  padding:5px 16px;
+  border-radius:999px;
+  border:2.5px solid #c084fc;
+  background:#ffffff;
+  font-family:var(--reader);
+  font-size:20px;
+  font-weight:700;
+  color:var(--ink);
+  cursor:pointer;
+  box-shadow:0 3px 0 rgba(147,51,234,0.18);
+  transition:transform .12s, background-color .12s;
+}
+.word-badge:hover{background:var(--pink-pale);border-color:var(--pink)}
+.word-badge:active{transform:translateY(2px)}
+.finish-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+}
+
+/* Confetti layer */
+#confetti{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:40;
+  overflow:hidden;
+}
+.conf{
+  position:absolute;
+  top:-36px;
+  font-size:26px;
+}
+
+/* ---------- Grown-ups Native Modal Dialog ---------- */
+dialog#grownDialog{
+  width:min(640px, calc(100vw - 24px));
+  max-height:calc(100dvh - 28px);
+  margin:auto;
+  padding:0;
+  border:4px solid #c084fc;
+  border-radius:28px;
+  background:#fffafd;
+  color:var(--ink);
+  box-shadow:0 20px 50px rgba(45,19,77,0.28);
+  overflow:auto;
+}
+dialog#grownDialog[open]{
+  display:flex;
+  flex-direction:column;
+}
+dialog#grownDialog:modal{
+  overscroll-behavior:contain;
+}
+dialog#grownDialog::backdrop{
+  background:rgba(45,19,77,0.45);
+  backdrop-filter:blur(4px);
+  overflow:hidden;
+  overscroll-behavior:contain;
+}
+.dlg-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px 20px;
+  background:linear-gradient(135deg,#f3e8ff,#fce7f3);
+  border-bottom:2.5px solid #e9d5ff;
+  position:sticky;
+  top:0;
+  z-index:2;
+}
+.dlg-head h1{
+  margin:0;
+  font-size:23px;
+  line-height:1.15;
+  color:var(--ink);
+}
+.dlg-body{
+  padding:16px 20px 22px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+.setting-group{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.setting-label{
+  font-size:16px;
+  font-weight:800;
+  color:var(--ink);
+}
+.setting-hint{
+  margin:0;
+  font-size:14px;
+  color:var(--ink-soft);
+  line-height:1.35;
+}
+.seg-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.seg-btn{
+  min-block-size:44px;
+  padding:6px 14px;
+  border-radius:14px;
+  border:2.5px solid #d8b4fe;
+  background:#fff;
+  color:var(--ink);
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  transition:background-color .12s, border-color .12s, color .12s;
+}
+.seg-btn[aria-pressed="true"]{
+  background:linear-gradient(135deg,#9333ea,#ec4899);
+  border-color:#7e22ce;
+  color:#fff;
+}
+.toggle-row{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.toggle-btn{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  width:100%;
+  min-block-size:48px;
+  padding:8px 14px;
+  border-radius:16px;
+  border:2.5px solid #e9d5ff;
+  background:#fff;
+  color:var(--ink);
+  font-size:15px;
+  font-weight:700;
+  text-align:left;
+  cursor:pointer;
+}
+.toggle-pill{
+  flex:none;
+  min-width:52px;
+  text-align:center;
+  padding:3px 10px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:800;
+  background:#f3e8ff;
+  color:var(--ink-soft);
+}
+.toggle-btn[aria-pressed="true"]{
+  border-color:var(--pink);
+  background:#fff5fa;
+}
+.toggle-btn[aria-pressed="true"] .toggle-pill{
+  background:var(--pink);
+  color:#fff;
+}
+.voice-box{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  padding:10px 14px;
+  border-radius:16px;
+  background:var(--purple-pale);
+  border:2px solid #d8b4fe;
+  font-size:14px;
+  font-weight:700;
+}
+.voice-status{color:var(--ink)}
+.progress-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(84px, 1fr));
+  gap:8px;
+}
+.prog-chip{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-block-size:52px;
+  padding:6px 8px;
+  border-radius:14px;
+  border:2px solid #e9d5ff;
+  background:#fff;
+  font-family:var(--reader);
+  font-size:17px;
+  font-weight:700;
+  cursor:pointer;
+}
+.prog-chip span{
+  font-family:var(--display);
+  font-size:12px;
+  color:var(--ink-soft);
+}
+.prog-chip.has-stars{
+  border-color:#fbbf24;
+  background:#fffbeb;
+}
+.dlg-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  padding-top:6px;
+  border-top:2px solid #f3e8ff;
+}
+.reset-btn{
+  min-block-size:44px;
+  padding:6px 14px;
+  border-radius:999px;
+  border:2px solid #d8b4fe;
+  background:#f5f3ff;
+  color:var(--ink-soft);
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+.reset-btn.confirm{
+  background:#fef3c7;
+  border-color:#f59e0b;
+  color:#78350f;
+}
+
+/* ---------- Opt-In Motion (Respects prefers-reduced-motion) ---------- */
+@media (prefers-reduced-motion: no-preference){
+  .rival-card[aria-pressed="true"] .rival-art{
+    animation:gentleFloat 2.4s ease-in-out infinite;
+  }
+  .rival-badge.next-up{
+    animation:softPulse 1.6s ease-in-out infinite;
+  }
+  .picture-btn.bounce{animation:happyBounce .5s ease}
+  .buddy-btn.hop{animation:buddyHop .48s ease}
+  .racer-token.turbo-pop{animation:turboZoom .55s ease-out}
+  .word-card.hint-glow{animation:hintShimmer 1.3s ease-in-out infinite}
+  .next-btn{animation:softPulse 1.4s ease-in-out infinite}
+  .podium-crown{animation:gentleFloat 2s ease-in-out infinite}
+  .conf{animation:confettiFall linear forwards}
+}
+@media (prefers-reduced-motion: reduce){
+  .word-card.reading-now{transform:none}
+}
+@keyframes gentleFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-6px)}
+}
+@keyframes happyBounce{
+  0%,100%{transform:scale(1)}
+  35%{transform:scale(1.06) rotate(-2deg)}
+  65%{transform:scale(1.04) rotate(2deg)}
+}
+@keyframes buddyHop{
+  0%,100%{transform:translateY(0)}
+  40%{transform:translateY(-9px) scale(1.08)}
+  75%{transform:translateY(-2px)}
+}
+@keyframes turboZoom{
+  0%{transform:translate(-50%,-50%) scale(1)}
+  40%{transform:translate(-50%,-50%) scale(1.26) rotate(-6deg)}
+  100%{transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes hintShimmer{
+  0%,100%{box-shadow:0 6px 0 rgba(217,119,6,0.35), 0 0 0 0 rgba(251,191,36,0.5)}
+  50%{box-shadow:0 6px 0 rgba(217,119,6,0.45), 0 0 0 9px rgba(251,191,36,0)}
+}
+@keyframes softPulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.04)}
+}
+@keyframes confettiFall{
+  to{transform:translateY(112vh) rotate(520deg);opacity:0.95}
+}
+
+/* ---------- Responsive: Mobile Landscape (e.g. 844×390) ---------- */
+@media (max-height:520px){
+  .app{gap:5px;padding-block:max(5px,env(safe-area-inset-top,0px)) max(5px,env(safe-area-inset-bottom,0px))}
+  .hud{min-block-size:44px}
+  .pill-btn{min-block-size:44px;font-size:14px;padding:0 11px}
+  .icon-only{width:44px;padding:0;font-size:19px}
+  .crown-bar{padding:2px 10px;gap:6px}
+  .crown-slot{width:24px;height:24px;font-size:14px}
+  .crown-label{font-size:13px}
+  .mode-tag{display:none}
+  .lobby-screen{gap:5px;padding:2px 0}
+  .title-badge{display:none}
+  .lobby-head h1{font-size:clamp(22px,4vw,30px)}
+  .lobby-sub{font-size:13px}
+  .rival-grid{gap:7px}
+  .rival-card{
+    flex-direction:row;
+    justify-content:flex-start;
+    text-align:left;
+    gap:8px;
+    padding:6px 10px;
+    border-radius:18px;
+    border-width:3px;
+    box-shadow:0 4px 0 rgba(76,29,110,0.14);
+  }
+  .rival-art{width:46px;height:46px}
+  .rival-name{font-size:17px}
+  .rival-tier{font-size:11px;padding:1px 7px}
+  .rival-tagline{display:none}
+  .rival-badge{top:4px;right:6px;font-size:10px;padding:1px 6px}
+  .rival-wins{display:none}
+  .ride-picker{padding:2px 8px}
+  .ride-label{font-size:12px}
+  .ride-opt{width:40px;height:40px}
+  .play-btn{min-block-size:48px;min-inline-size:170px;font-size:21px;padding:6px 22px}
+  .secondary-btn{min-block-size:46px;min-inline-size:130px;font-size:16px;padding:6px 16px}
+
+  .race-screen{gap:5px}
+  .race-track{padding:5px 40px 5px 10px;gap:4px;border-radius:16px;border-width:2.5px}
+  .finish-flag{width:34px}
+  .lane{grid-template-columns:72px minmax(0,1fr);gap:6px}
+  .lane-who{font-size:13px}
+  .lane-rail{height:22px}
+  .racer-token{width:30px;height:30px;border-width:2.5px}
+  .racer-token .zahra-badge{font-size:11px;top:-4px;right:-4px}
+  .turbo-tag{font-size:11px;padding:1px 7px}
+
+  .game-stage{gap:10px}
+  .picture-panel{padding:6px;border-radius:20px;gap:5px}
+  .picture-btn{border-radius:16px;padding:4px}
+  .tap-sparkle{width:30px;height:30px;font-size:15px;top:6px;right:6px}
+  .buddy-btn,.hint-btn{min-block-size:44px;font-size:13px;padding:0 11px}
+  .buddy-btn{padding:2px 10px 2px 6px}
+  .buddy-avatar{width:30px;height:30px}
+  .prompt-bar{min-block-size:26px}
+  .prompt-text{font-size:15px}
+  .next-btn{min-block-size:44px;font-size:15px;padding:0 12px}
+  .words-panel{gap:5px}
+  .words-list{gap:6px}
+  .words-list.grid-2{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .words-list.grid-2.count-5 .word-card:last-child{
+    grid-column:1 / -1;
+    max-width:65%;
+    justify-self:center;
+  }
+  .word-card{
+    min-block-size:48px;
+    border-radius:16px;
+    border-width:3px;
+    padding:4px 10px;
+    box-shadow:0 3px 0 rgba(126,34,206,0.22);
+  }
+  .word-main{font-size:clamp(22px,7.8vh,34px)}
+  .word-phonics{font-size:clamp(12px,3.4vh,15px)}
+
+  .finish-screen{gap:6px;padding:8px 12px;border-radius:22px}
+  .podium-avatar{width:54px;height:54px}
+  .podium-crown{font-size:22px}
+  .podium-step{font-size:13px;padding:4px 10px;min-width:78px}
+  .finish-screen h2{font-size:24px}
+  .finish-sub{font-size:14px}
+  .word-badge{min-block-size:38px;font-size:16px;padding:3px 12px}
+}
+
+/* ---------- Responsive: Compact Width & Portrait Phone (e.g. 390×844) ---------- */
+@media (max-width:740px){
+  .mode-tag{display:none}
+}
+@media (max-width:620px){
+  .hud{flex-wrap:wrap;gap:6px}
+  .crown-bar{order:3;flex:1 0 100%;justify-content:center}
+  .crown-slot{width:25px;height:25px;font-size:14px}
+  .home-label,.grown-label,.rivals-label{display:none}
+  .home-btn,.grown-btn,.rivals-btn{width:46px;padding:0;font-size:20px}
+}
+@media (max-width:620px) and (orientation:portrait){
+  .app{height:100dvh}
+  .rival-grid{
+    grid-template-columns:repeat(2, minmax(0,1fr));
+    grid-template-rows:repeat(3, minmax(0,1fr));
+    gap:8px;
+  }
+  .rival-card{padding:8px 8px;border-radius:20px}
+  .rival-art{width:54px;height:54px}
+  .rival-name{font-size:18px}
+  .rival-tagline{display:none}
+  .lobby-sub{font-size:14px}
+  .ride-picker{padding:3px 8px}
+
+  .race-track{padding:6px 38px 6px 10px;gap:5px}
+  .finish-flag{width:32px}
+  .lane{grid-template-columns:72px minmax(0,1fr);gap:6px}
+  .lane-who{font-size:13px}
+  .lane-rail{height:24px}
+  .racer-token{width:32px;height:32px}
+
+  .game-stage{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,0.42fr) minmax(0,0.58fr);
+    gap:8px;
+  }
+  .picture-panel{border-radius:22px;padding:8px;gap:6px}
+  .picture-wrap svg{max-height:100%;width:auto;height:100%}
+  .buddy-btn,.hint-btn{min-block-size:44px;font-size:14px}
+  .buddy-avatar{width:32px;height:32px}
+  .words-list.grid-2{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .words-list.grid-2.count-5 .word-card:last-child{
+    grid-column:1 / -1;
+    max-width:66%;
+    justify-self:center;
+  }
+  .word-card{min-block-size:52px;border-radius:18px;padding:5px 10px}
+  .word-main{font-size:clamp(26px,4.8vh,40px)}
+  .word-phonics{font-size:clamp(13px,2vh,17px)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="hud-left">
+      <a class="pill-btn home-btn" href="../" aria-label="Back to Zayn's Arcade">
+        <span aria-hidden="true">🏠</span><span class="home-label">Arcade</span>
+      </a>
+      <button type="button" class="pill-btn rivals-btn" id="rivalsBtn" aria-label="Back to racers" hidden>
+        <span aria-hidden="true">🏁</span><span class="rivals-label">Racers</span>
+      </button>
+    </div>
+
+    <div class="crown-bar" role="status" aria-label="Crown collection">
+      <div class="crown-slots" id="crownSlots"></div>
+      <span class="crown-label" id="crownLabel">0/6</span>
+      <span class="mode-tag" id="modeTag">Page 5 · Fair</span>
+    </div>
+
+    <div class="hud-right">
+      <button type="button" class="pill-btn icon-only" id="soundBtn" aria-label="Sound on" aria-pressed="true">🔊</button>
+      <button type="button" class="pill-btn grown-btn" id="grownBtn" aria-label="Grown-ups settings">
+        <span aria-hidden="true">⚙️</span><span class="grown-label">Grown-ups</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Rival Selection Lobby -->
+    <section class="lobby-screen" id="lobbyScreen">
+      <div class="lobby-head">
+        <div class="title-badge">🦋 Zahra's Magic Track</div>
+        <h1>Zahra's Racing Game</h1>
+        <p class="lobby-sub" id="lobbySub">Pick who you want to beat, then press GO RACE!</p>
+      </div>
+
+      <div class="rival-grid" id="rivalGrid" role="group" aria-label="Choose an opponent to race"></div>
+
+      <div class="lobby-footer">
+        <div class="ride-picker" role="group" aria-label="Choose Zahra's magical ride">
+          <span class="ride-label">🦋 Ride:</span>
+          <div id="rideChoices" style="display:flex;gap:6px"></div>
+        </div>
+        <button type="button" class="play-btn" id="startRaceBtn">
+          <span aria-hidden="true">🏁</span><span id="startRaceText">GO RACE!</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Active Head-to-Head Race Screen -->
+    <section class="race-screen" id="raceScreen" hidden>
+      <div class="race-track" id="raceTrack" aria-label="Race track progress">
+        <div class="lane lane-zahra">
+          <div class="lane-who">
+            <span aria-hidden="true">🦋</span><span>Zahra</span>
+          </div>
+          <div class="lane-rail">
+            <div class="lane-fill" id="zahraFill"></div>
+            <div class="racer-token" id="zahraToken" aria-hidden="true"></div>
+            <span class="turbo-tag" id="turboTag" hidden>⚡ TURBO!</span>
+          </div>
+        </div>
+
+        <div class="lane lane-rival" id="rivalLane">
+          <div class="lane-who">
+            <span id="rivalLaneName">Pip</span>
+            <span class="lane-status" id="rivalStatus" hidden>⏸</span>
+          </div>
+          <div class="lane-rail">
+            <div class="lane-fill" id="rivalFill"></div>
+            <div class="racer-token" id="rivalToken" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="finish-flag" aria-hidden="true"><span>🏁</span></div>
+      </div>
+
+      <div class="game-stage">
+        <div class="picture-panel">
+          <button type="button" class="picture-btn" id="pictureBtn" aria-label="Tap the picture to hear it">
+            <span class="tap-sparkle" aria-hidden="true">🔊</span>
+            <div class="picture-wrap" id="pictureWrap"></div>
+          </button>
+          <div class="picture-bar">
+            <button type="button" class="buddy-btn" id="buddyBtn" aria-label="Switch Zahra's ride">
+              <span class="buddy-avatar" id="buddyAvatar" aria-hidden="true"></span>
+              <span id="buddyName">Sparkle</span>
+            </button>
+            <button type="button" class="hint-btn" id="hintBtn" aria-label="Show a sparkle hint">
+              <span aria-hidden="true">💡</span><span>Hint</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="words-panel">
+          <div class="prompt-bar">
+            <p class="prompt-text" id="promptText">Tap the picture's word to ZOOM!</p>
+            <button type="button" class="next-btn" id="nextBtn" hidden>Next ➜</button>
+          </div>
+          <div class="words-list" id="wordsList" aria-label="Word choices"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Finish Screen: Victory Podium or Upbeat Rematch -->
+    <section class="finish-screen" id="finishScreen" hidden>
+      <div class="podium-stage" id="podiumStage"></div>
+      <h2 id="finishTitle">Zahra Wins! 👑</h2>
+      <p class="finish-sub" id="finishSub">You zoomed past Pip and won a shiny crown!</p>
+      <div class="mastered-row" id="masteredRow"></div>
+      <div class="finish-actions">
+        <button type="button" class="play-btn" id="primaryFinishBtn">
+          <span aria-hidden="true">🏁</span><span id="primaryFinishText">Next Rival!</span>
+        </button>
+        <button type="button" class="secondary-btn" id="rematchBtn">🔁 Race Again</button>
+        <button type="button" class="secondary-btn" id="allRivalsBtn">👑 All Racers</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="confetti" aria-hidden="true"></div>
+<div id="live" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+<!-- Native Modal Dialog for Grown-ups Settings -->
+<dialog id="grownDialog" closedby="any" aria-labelledby="grownTitle">
+  <div class="dlg-head">
+    <h1 id="grownTitle">⚙️ For Grown-ups</h1>
+    <form method="dialog">
+      <button type="submit" class="pill-btn" value="close" autofocus>Done</button>
+    </form>
+  </div>
+  <div class="dlg-body">
+    <div class="setting-group">
+      <span class="setting-label">Book Section</span>
+      <div class="seg-row" id="sectionChoices"></div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label">Opponent Speed (Smart Pacing)</span>
+      <div class="seg-row" id="pacingChoices">
+        <button type="button" class="seg-btn" data-pace="chill" aria-pressed="false">🐢 Chill</button>
+        <button type="button" class="seg-btn" data-pace="fair" aria-pressed="true">⭐ Fair</button>
+        <button type="button" class="seg-btn" data-pace="speedy" aria-pressed="false">🚀 Speedy</button>
+      </div>
+      <p class="setting-hint" id="paceHint">Fair keeps races exciting and close. Opponents always pause while Daddy reads words aloud and during celebrations!</p>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label">Difficulty (Word Similarity)</span>
+      <div class="seg-row" id="difficultyChoices">
+        <button type="button" class="seg-btn" data-diff="easy" aria-pressed="true">Easy · Different</button>
+        <button type="button" class="seg-btn" data-diff="medium" aria-pressed="false">Medium · 1 Letter</button>
+        <button type="button" class="seg-btn" data-diff="tricky" aria-pressed="false">Tricky · Rhymes</button>
+      </div>
+      <p class="setting-hint" id="diffHint">Easy picks book words that share zero letters (like cat vs sun, mop, bed).</p>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label">Number of Word Choices</span>
+      <div class="seg-row" id="countChoices">
+        <button type="button" class="seg-btn" data-count="2" aria-pressed="false">2 words</button>
+        <button type="button" class="seg-btn" data-count="3" aria-pressed="true">3 words</button>
+        <button type="button" class="seg-btn" data-count="4" aria-pressed="false">4 words</button>
+        <button type="button" class="seg-btn" data-count="5" aria-pressed="false">5 words</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label">Reading Helpers</span>
+      <div class="toggle-row">
+        <button type="button" class="toggle-btn" id="toggleReadWords" aria-pressed="true">
+          <span>Read word choices aloud</span>
+          <span class="toggle-pill" id="readWordsPill">ON</span>
+        </button>
+        <button type="button" class="toggle-btn" id="togglePhonics" aria-pressed="false">
+          <span>Show phonics hyphens (c-a-t)</span>
+          <span class="toggle-pill" id="phonicsPill">OFF</span>
+        </button>
+        <button type="button" class="toggle-btn" id="toggleSpeakPic" aria-pressed="true">
+          <span>Speak word when picture is tapped</span>
+          <span class="toggle-pill" id="speakPicPill">ON</span>
+        </button>
+        <button type="button" class="toggle-btn" id="toggleAutoNext" aria-pressed="true">
+          <span>Auto-advance to next word</span>
+          <span class="toggle-pill" id="autoNextPill">ON</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label">Voice Audio</span>
+      <div class="voice-box">
+        <span class="voice-status" id="voiceStatus">Daddy's recorded voice active</span>
+        <button type="button" class="seg-btn" id="testVoiceBtn">Test Voice 🔊</button>
+      </div>
+      <p class="setting-hint">Shares all 40 of Daddy's voice clips from Zahra's Reading Book, with friendly built-in voice fallback for race announcements.</p>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label">Word Progress (tap a word to hear it)</span>
+      <div class="progress-grid" id="progressGrid"></div>
+    </div>
+
+    <div class="dlg-footer">
+      <button type="button" class="reset-btn" id="resetBtn">Reset progress</button>
+      <span class="setting-hint" id="totalStatsText">0 races won · 0 crowns</span>
+    </div>
+  </div>
+</dialog>
+
+<script src="../reading/words.js"></script>
+<script>
+// Game loop & state: head-to-head smart-paced racing game powered by Zahra's shared book
+// words & Daddy's 40 voice clips (../reading/words.js + ../reading/audio/). Opponents
+// advance smoothly only while Zahra thinks (pausing during read-aloud, celebrations, and
+// Grown-ups settings), while First-Try Turbo Boosts launch Zahra toward the checkered flag.
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "zayn-reading-race-v1";
+  const FINISH_LINE = 100;
+  const TURBO_STEP = 18;   // 6 first-try matches wins a race!
+  const MATCH_STEP = 13;   // Regular match after gentle tuck-away
+
+  const BUDDIES = [
+    { id: "unicorn", name: "Sparkle", emoji: "🦄" },
+    { id: "dragon", name: "Pip", emoji: "🐉" },
+    { id: "seahorse", name: "Coral", emoji: "🐚" }
+  ];
+
+  // Bespoke friendly racer portraits for Claude, Zayn, and Daddy (viewBox 0 0 120 120)
+  const EXTRA_RACER_ART = {
+    claude: `<svg viewBox="0 0 120 120" role="img" aria-label="Claude the Robot" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="racer-claude-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7dd3fc"/>
+          <stop offset="100%" stop-color="#3b82f6"/>
+        </linearGradient>
+      </defs>
+      <line x1="60" y1="26" x2="60" y2="12" stroke="#4c1d6e" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="60" cy="11" r="7" fill="#fde047" stroke="#4c1d6e" stroke-width="3.5"/>
+      <rect x="24" y="28" width="72" height="58" rx="18" fill="url(#racer-claude-body)" stroke="#4c1d6e" stroke-width="4.5"/>
+      <rect x="34" y="40" width="52" height="30" rx="11" fill="#1e1b4b" stroke="#4c1d6e" stroke-width="3"/>
+      <circle cx="48" cy="54" r="6.5" fill="#38bdf8"/>
+      <circle cx="50" cy="52" r="2.2" fill="#fff"/>
+      <circle cx="72" cy="54" r="6.5" fill="#38bdf8"/>
+      <circle cx="74" cy="52" r="2.2" fill="#fff"/>
+      <path d="M51 64 Q60 70 69 64" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+      <rect x="14" y="46" width="10" height="22" rx="5" fill="#f472b6" stroke="#4c1d6e" stroke-width="3.5"/>
+      <rect x="96" y="46" width="10" height="22" rx="5" fill="#f472b6" stroke="#4c1d6e" stroke-width="3.5"/>
+      <rect x="36" y="86" width="48" height="22" rx="10" fill="#a78bfa" stroke="#4c1d6e" stroke-width="4"/>
+      <circle cx="50" cy="97" r="4.5" fill="#fde047"/>
+      <circle cx="60" cy="97" r="4.5" fill="#34d399"/>
+      <circle cx="70" cy="97" r="4.5" fill="#f472b6"/>
+    </svg>`,
+
+    zayn: `<svg viewBox="0 0 120 120" role="img" aria-label="Zayn the Turbo Fox" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="racer-zayn-fur" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fb923c"/>
+          <stop offset="100%" stop-color="#ea580c"/>
+        </linearGradient>
+      </defs>
+      <!-- Pointy fox ears -->
+      <path d="M24 52 L22 14 L52 34 Z" fill="url(#racer-zayn-fur)" stroke="#4c1d6e" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M30 44 L29 24 L45 35 Z" fill="#fef3c7"/>
+      <path d="M96 52 L98 14 L68 34 Z" fill="url(#racer-zayn-fur)" stroke="#4c1d6e" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M90 44 L91 24 L75 35 Z" fill="#fef3c7"/>
+      <!-- Fox head -->
+      <path d="M22 60 C22 34 98 34 98 60 C98 86 78 104 60 104 C42 104 22 86 22 60 Z" fill="url(#racer-zayn-fur)" stroke="#4c1d6e" stroke-width="4.5"/>
+      <!-- White fox cheeks -->
+      <path d="M24 66 Q44 68 60 98 Q36 98 24 66 Z" fill="#fff7ed"/>
+      <path d="M96 66 Q76 68 60 98 Q84 98 96 66 Z" fill="#fff7ed"/>
+      <!-- Cool red racing headband -->
+      <path d="M26 48 Q60 39 94 48 L92 56 Q60 47 28 56 Z" fill="#ef4444" stroke="#4c1d6e" stroke-width="3"/>
+      <path d="M60 43 L62.5 48 L67.5 48.5 L63.8 51.8 L64.8 56.5 L60 54 L55.2 56.5 L56.2 51.8 L52.5 48.5 L57.5 48 Z" fill="#fde047"/>
+      <!-- Bright happy eyes -->
+      <circle cx="44" cy="65" r="5.5" fill="#2d134d"/>
+      <circle cx="46" cy="63" r="2" fill="#fff"/>
+      <circle cx="76" cy="65" r="5.5" fill="#2d134d"/>
+      <circle cx="78" cy="63" r="2" fill="#fff"/>
+      <!-- Cute fox nose & grin -->
+      <ellipse cx="60" cy="77" rx="7" ry="5" fill="#2d134d"/>
+      <path d="M51 86 Q60 94 69 86" fill="none" stroke="#4c1d6e" stroke-width="3.4" stroke-linecap="round"/>
+    </svg>`,
+
+    daddy: `<svg viewBox="0 0 120 120" role="img" aria-label="Daddy the Champion Lion" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="racer-daddy-mane" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#d97706"/>
+          <stop offset="100%" stop-color="#92400e"/>
+        </radialGradient>
+        <linearGradient id="racer-daddy-face" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fde68a"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+      </defs>
+      <!-- Fluffy scalloped lion mane -->
+      <g fill="url(#racer-daddy-mane)" stroke="#4c1d6e" stroke-width="4" stroke-linejoin="round">
+        <circle cx="60" cy="24" r="18"/>
+        <circle cx="88" cy="36" r="18"/>
+        <circle cx="96" cy="64" r="18"/>
+        <circle cx="84" cy="90" r="18"/>
+        <circle cx="60" cy="96" r="18"/>
+        <circle cx="36" cy="90" r="18"/>
+        <circle cx="24" cy="64" r="18"/>
+        <circle cx="32" cy="36" r="18"/>
+      </g>
+      <!-- Round ears -->
+      <circle cx="34" cy="36" r="11" fill="#fbbf24" stroke="#4c1d6e" stroke-width="3.8"/>
+      <circle cx="86" cy="36" r="11" fill="#fbbf24" stroke="#4c1d6e" stroke-width="3.8"/>
+      <!-- Warm lion face -->
+      <circle cx="60" cy="62" r="32" fill="url(#racer-daddy-face)" stroke="#4c1d6e" stroke-width="4.5"/>
+      <!-- Little champion crown -->
+      <path d="M44 30 L47 14 L55 23 L60 11 L65 23 L73 14 L76 30 Z" fill="#fde047" stroke="#4c1d6e" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Eyes & rosy cheeks -->
+      <circle cx="48" cy="58" r="5" fill="#2d134d"/>
+      <circle cx="49.5" cy="56.4" r="1.8" fill="#fff"/>
+      <circle cx="72" cy="58" r="5" fill="#2d134d"/>
+      <circle cx="73.5" cy="56.4" r="1.8" fill="#fff"/>
+      <ellipse cx="38" cy="68" rx="6" ry="3.5" fill="#fb7185" opacity="0.5"/>
+      <ellipse cx="82" cy="68" rx="6" ry="3.5" fill="#fb7185" opacity="0.5"/>
+      <!-- Snout & happy smile -->
+      <ellipse cx="60" cy="74" rx="14" ry="10" fill="#fffbeb"/>
+      <path d="M54 67 H66 L60 74 Z" fill="#92400e" stroke="#4c1d6e" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M52 78 Q60 85 68 78" fill="none" stroke="#4c1d6e" stroke-width="3.2" stroke-linecap="round"/>
+    </svg>`
+  };
+
+  // Six fun challengers ordered Starter -> Champion (all unlocked right away!)
+  const OPPONENTS = [
+    {
+      id: "pip",
+      name: "Pip",
+      emoji: "🐉",
+      artKey: "dragon",
+      artSource: "buddy",
+      tierLabel: "Starter · 1⭐",
+      tagline: "Flaps tiny dragon wings!",
+      baseSpeed: 2.35, // % of track per thinking second (in Fair mode)
+      color: "#9333ea",
+      grad: "linear-gradient(90deg,#c084fc,#9333ea)"
+    },
+    {
+      id: "coral",
+      name: "Coral",
+      emoji: "🐚",
+      artKey: "seahorse",
+      artSource: "buddy",
+      tierLabel: "Bouncy · 2⭐",
+      tagline: "Rides sparkly bubbles!",
+      baseSpeed: 2.95,
+      color: "#ec4899",
+      grad: "linear-gradient(90deg,#f9a8d4,#ec4899)"
+    },
+    {
+      id: "sparkle",
+      name: "Sparkle",
+      emoji: "🦄",
+      artKey: "unicorn",
+      artSource: "buddy",
+      tierLabel: "Speedy · 3⭐",
+      tagline: "Gallops on rainbow dust!",
+      baseSpeed: 3.6,
+      color: "#0ea5e9",
+      grad: "linear-gradient(90deg,#7dd3fc,#0ea5e9)"
+    },
+    {
+      id: "claude",
+      name: "Claude",
+      emoji: "🤖",
+      artKey: "claude",
+      artSource: "extra",
+      tierLabel: "Clever · 4⭐",
+      tagline: "Beeps, boops & zooms!",
+      baseSpeed: 4.25,
+      color: "#2563eb",
+      grad: "linear-gradient(90deg,#60a5fa,#2563eb)"
+    },
+    {
+      id: "zayn",
+      name: "Zayn",
+      emoji: "🦊",
+      artKey: "zayn",
+      artSource: "extra",
+      tierLabel: "Fast · 5⭐",
+      tagline: "Big brother turbo fox!",
+      baseSpeed: 4.95,
+      color: "#ea580c",
+      grad: "linear-gradient(90deg,#fb923c,#ea580c)"
+    },
+    {
+      id: "daddy",
+      name: "Daddy",
+      emoji: "🦁",
+      artKey: "daddy",
+      artSource: "extra",
+      tierLabel: "Champ · 6⭐",
+      tagline: "The roaring champion!",
+      baseSpeed: 5.65,
+      color: "#d97706",
+      grad: "linear-gradient(90deg,#fde047,#d97706)"
+    }
+  ];
+
+  // Optional future Daddy race clips (add IDs to availableClips once MP3s exist in racing/audio/)
+  const RACE_VOICE = {
+    audioBasePath: "audio/",
+    availableClips: [],
+    script: {
+      race_go: "Ready, set, go Zahra! Let's race!",
+      race_turbo: "Turbo boost! Super fast, Zahra!",
+      race_win: "Woohoo! Zahra wins the race! You're the champion!",
+      race_close: "Whoa, that was super close, Zahra! Tap rematch and beat them next time!"
+    }
+  };
+
+  const PACING_MULT = { chill: 0.62, fair: 1.0, speedy: 1.42 };
+  const PACE_NOTES = {
+    chill: "Chill gives Zahra lots of relaxed time while still keeping the race fun.",
+    fair: "Fair keeps races exciting and close. Opponents pause while Daddy reads words aloud!",
+    speedy: "Speedy cranks up the challenge for super-fast word spotting!"
+  };
+  const DIFF_NOTES = {
+    easy: "Easy picks book words that share zero letters (like cat vs sun, mop, bed).",
+    medium: "Medium picks book words that share 1 letter with the answer.",
+    tricky: "Tricky picks rhymes and look-alikes (like cat/cap/mat/rat or pan/pen/pin)."
+  };
+  const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- Saved State & Defaults ----------
+  const DEFAULT_STATE = {
+    section: "page5",
+    difficulty: "easy",
+    choiceCount: 3,
+    pacing: "fair",
+    readWordsAloud: true,
+    showPhonics: false,
+    speakOnPicture: true,
+    autoNext: true,
+    soundOn: true,
+    buddyIndex: 0,
+    selectedOpponent: "pip",
+    defeated: {},
+    totalRacesWon: 0,
+    totalStars: 0,
+    wordStars: {}
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_STATE, defeated: {}, wordStars: {} };
+      const parsed = JSON.parse(raw);
+      const validSection = parsed.section === "all" || READING_SECTIONS.some(s => s.id === parsed.section);
+      const validDiff = ["easy", "medium", "tricky"].includes(parsed.difficulty);
+      const validPace = ["chill", "fair", "speedy"].includes(parsed.pacing);
+      const validOpp = OPPONENTS.some(o => o.id === parsed.selectedOpponent);
+      const count = Number(parsed.choiceCount);
+      return {
+        section: validSection ? parsed.section : DEFAULT_STATE.section,
+        difficulty: validDiff ? parsed.difficulty : DEFAULT_STATE.difficulty,
+        choiceCount: (count >= 2 && count <= 5) ? count : DEFAULT_STATE.choiceCount,
+        pacing: validPace ? parsed.pacing : DEFAULT_STATE.pacing,
+        readWordsAloud: parsed.readWordsAloud !== false,
+        showPhonics: Boolean(parsed.showPhonics),
+        speakOnPicture: parsed.speakOnPicture !== false,
+        autoNext: parsed.autoNext !== false,
+        soundOn: parsed.soundOn !== false,
+        buddyIndex: Number.isInteger(parsed.buddyIndex) ? Math.abs(parsed.buddyIndex) % BUDDIES.length : 0,
+        selectedOpponent: validOpp ? parsed.selectedOpponent : DEFAULT_STATE.selectedOpponent,
+        defeated: (parsed.defeated && typeof parsed.defeated === "object") ? parsed.defeated : {},
+        totalRacesWon: Number.isFinite(parsed.totalRacesWon) ? parsed.totalRacesWon : 0,
+        totalStars: Number.isFinite(parsed.totalStars) ? parsed.totalStars : 0,
+        wordStars: (parsed.wordStars && typeof parsed.wordStars === "object") ? parsed.wordStars : {}
+      };
+    } catch (e) {
+      return { ...DEFAULT_STATE, defeated: {}, wordStars: {} };
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+    } catch (e) {}
+  }
+
+  const S = loadState();
+  const ALL_WORDS = READING_SECTIONS.flatMap(sec =>
+    sec.words.map(item => ({ ...item, sectionId: sec.id }))
+  );
+
+  // Runtime race session state
+  const R = {
+    view: "lobby", // "lobby" | "racing" | "finish"
+    opponent: OPPONENTS.find(o => o.id === S.selectedOpponent) || OPPONENTS[0],
+    zahraPos: 0,
+    rivalPos: 0,
+    raceOver: false,
+    zahraWon: false,
+    isReadingAloud: false,
+    roundThinkReadyAt: 0,
+    rafId: null,
+    lastFrameAt: 0,
+    deck: [],
+    current: null,
+    lastWord: null,
+    choices: [],
+    tuckedWords: new Set(),
+    tries: 0,
+    solved: false,
+    raceWords: [],
+    turboCount: 0,
+    advanceTimer: null,
+    turboTagTimer: null,
+    nudgeIndex: 0,
+    praiseIndex: 0,
+    lastNudgeAt: 0,
+    resetArmed: false,
+    resetTimer: null,
+    pendingReadOnClose: false
+  };
+
+  // ---------- DOM Shortcuts ----------
+  const $ = id => document.getElementById(id);
+  const el = {
+    rivalsBtn: $("rivalsBtn"),
+    crownSlots: $("crownSlots"),
+    crownLabel: $("crownLabel"),
+    modeTag: $("modeTag"),
+    soundBtn: $("soundBtn"),
+    grownBtn: $("grownBtn"),
+    lobbyScreen: $("lobbyScreen"),
+    lobbySub: $("lobbySub"),
+    rivalGrid: $("rivalGrid"),
+    rideChoices: $("rideChoices"),
+    startRaceBtn: $("startRaceBtn"),
+    startRaceText: $("startRaceText"),
+    raceScreen: $("raceScreen"),
+    zahraFill: $("zahraFill"),
+    zahraToken: $("zahraToken"),
+    turboTag: $("turboTag"),
+    rivalLane: $("rivalLane"),
+    rivalLaneName: $("rivalLaneName"),
+    rivalStatus: $("rivalStatus"),
+    rivalFill: $("rivalFill"),
+    rivalToken: $("rivalToken"),
+    pictureBtn: $("pictureBtn"),
+    pictureWrap: $("pictureWrap"),
+    buddyBtn: $("buddyBtn"),
+    buddyAvatar: $("buddyAvatar"),
+    buddyName: $("buddyName"),
+    hintBtn: $("hintBtn"),
+    promptText: $("promptText"),
+    nextBtn: $("nextBtn"),
+    wordsList: $("wordsList"),
+    finishScreen: $("finishScreen"),
+    podiumStage: $("podiumStage"),
+    finishTitle: $("finishTitle"),
+    finishSub: $("finishSub"),
+    masteredRow: $("masteredRow"),
+    primaryFinishBtn: $("primaryFinishBtn"),
+    primaryFinishText: $("primaryFinishText"),
+    rematchBtn: $("rematchBtn"),
+    allRivalsBtn: $("allRivalsBtn"),
+    confetti: $("confetti"),
+    live: $("live"),
+    grownDialog: $("grownDialog"),
+    sectionChoices: $("sectionChoices"),
+    pacingChoices: $("pacingChoices"),
+    paceHint: $("paceHint"),
+    difficultyChoices: $("difficultyChoices"),
+    diffHint: $("diffHint"),
+    countChoices: $("countChoices"),
+    toggleReadWords: $("toggleReadWords"),
+    readWordsPill: $("readWordsPill"),
+    togglePhonics: $("togglePhonics"),
+    phonicsPill: $("phonicsPill"),
+    toggleSpeakPic: $("toggleSpeakPic"),
+    speakPicPill: $("speakPicPill"),
+    toggleAutoNext: $("toggleAutoNext"),
+    autoNextPill: $("autoNextPill"),
+    voiceStatus: $("voiceStatus"),
+    testVoiceBtn: $("testVoiceBtn"),
+    progressGrid: $("progressGrid"),
+    resetBtn: $("resetBtn"),
+    totalStatsText: $("totalStatsText")
+  };
+
+  function track(name) {
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === "function") {
+        window.goatcounter.count({ path: name, title: name, event: true });
+      }
+    } catch (e) {}
+  }
+
+  function announce(msg) {
+    el.live.textContent = "";
+    setTimeout(() => { el.live.textContent = msg; }, 30);
+  }
+
+  // ---------- Web Audio SFX ----------
+  let ac = null;
+  function getAC() {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+    } catch (e) {
+      return null;
+    }
+    return ac;
+  }
+
+  function playTone(freq, startOffset, dur, gainPeak, type) {
+    const ctx = getAC();
+    if (!S.soundOn || !ctx) return;
+    const t = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type || "triangle";
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gainPeak, t + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function sfxSoftPluck() {
+    playTone(392, 0, 0.15, 0.11, "sine");
+    playTone(440, 0.06, 0.16, 0.09, "sine");
+  }
+
+  function sfxSparkle() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      playTone(f, i * 0.05, 0.2, 0.09, "sine");
+    });
+  }
+
+  function sfxRaceStart() {
+    playTone(440, 0, 0.14, 0.11, "triangle");
+    playTone(554.37, 0.16, 0.14, 0.11, "triangle");
+    playTone(880, 0.32, 0.28, 0.14, "triangle");
+  }
+
+  function sfxTurboBoost() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+      playTone(f, i * 0.048, 0.28, 0.13, "triangle");
+    });
+  }
+
+  function sfxWinStep() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      playTone(f, i * 0.06, 0.3, 0.13, "triangle");
+    });
+  }
+
+  function sfxVictoryFanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1567.98];
+    notes.forEach((f, i) => {
+      playTone(f, i * 0.085, 0.42, 0.15, "triangle");
+    });
+  }
+
+  // Upbeat, goofy bouncy jingle when opponent sneaks across first (never a sad buzzer!)
+  function sfxCloseRace() {
+    [523.25, 587.33, 659.25, 587.33, 659.25, 783.99].forEach((f, i) => {
+      playTone(f, i * 0.085, 0.28, 0.11, "sine");
+    });
+  }
+
+  // ---------- Voice Engine (Shared Daddy Clips from ../reading/audio/ + Optional Race Clips + TTS) ----------
+  const Voice = (function () {
+    const sharedClipSet = new Set((READING_VOICE && READING_VOICE.availableClips) || []);
+    const sharedBase = "../reading/" + ((READING_VOICE && READING_VOICE.audioBasePath) || "audio/");
+    const raceClipSet = new Set((RACE_VOICE && RACE_VOICE.availableClips) || []);
+    const raceBase = (RACE_VOICE && RACE_VOICE.audioBasePath) || "audio/";
+
+    const bufferCache = new Map();
+    const pendingDecode = new Map();
+    const fallbackAudio = new Audio();
+    fallbackAudio.preload = "auto";
+
+    let currentSource = null;
+    let usingFallbackAudio = false;
+    let gapTimer = null;
+    let seqToken = 0;
+    let onStopHandler = null;
+
+    function setOnStop(fn) {
+      onStopHandler = typeof fn === "function" ? fn : null;
+    }
+
+    function resolveClipUrl(id) {
+      if (raceClipSet.has(id)) return raceBase + id + ".mp3";
+      if (sharedClipSet.has(id)) return sharedBase + id + ".mp3";
+      return null;
+    }
+
+    function stopAll() {
+      seqToken++;
+      if (gapTimer) {
+        clearTimeout(gapTimer);
+        gapTimer = null;
+      }
+      if (currentSource) {
+        try {
+          currentSource.onended = null;
+          currentSource.stop();
+        } catch (e) {}
+        currentSource = null;
+      }
+      if (usingFallbackAudio) {
+        try {
+          fallbackAudio.onended = null;
+          fallbackAudio.onerror = null;
+          fallbackAudio.onloadedmetadata = null;
+          fallbackAudio.pause();
+          fallbackAudio.currentTime = 0;
+        } catch (e) {}
+        usingFallbackAudio = false;
+      }
+      try {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      } catch (e) {}
+      if (onStopHandler) onStopHandler();
+    }
+
+    function loadBuffer(id, url) {
+      if (bufferCache.has(id)) return Promise.resolve(bufferCache.get(id));
+      if (pendingDecode.has(id)) return pendingDecode.get(id);
+      const ctx = getAC();
+      if (!ctx || typeof fetch !== "function") return Promise.reject(new Error("no-webaudio"));
+      const p = fetch(url)
+        .then(r => {
+          if (!r.ok) throw new Error("http-" + r.status);
+          return r.arrayBuffer();
+        })
+        .then(arr => new Promise((resolve, reject) => {
+          const maybe = ctx.decodeAudioData(arr, resolve, reject);
+          if (maybe && typeof maybe.then === "function") maybe.then(resolve, reject);
+        }))
+        .then(buf => {
+          bufferCache.set(id, buf);
+          pendingDecode.delete(id);
+          return buf;
+        })
+        .catch(err => {
+          pendingDecode.delete(id);
+          throw err;
+        });
+      pendingDecode.set(id, p);
+      return p;
+    }
+
+    function speakText(text, slow, token, onStart, done) {
+      let finished = false;
+      const finish = () => {
+        if (finished || token !== seqToken) return;
+        finished = true;
+        clearTimeout(guard);
+        done();
+      };
+      const estMs = Math.min(3600, Math.max(1100, text.length * (slow ? 105 : 70)));
+      const guard = setTimeout(finish, estMs);
+
+      if (token === seqToken && onStart) onStart();
+      if (!("speechSynthesis" in window)) {
+        finish();
+        return;
+      }
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = slow ? 0.78 : 0.92;
+        u.pitch = 1.15;
+        u.lang = "en-US";
+        u.onend = finish;
+        u.onerror = finish;
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        finish();
+      }
+    }
+
+    function playViaElement(url, fallbackText, slow, token, onStart, done) {
+      try {
+        usingFallbackAudio = true;
+        fallbackAudio.src = url;
+        let finished = false;
+        let guard = setTimeout(finish, 8000);
+        function finish() {
+          if (finished || token !== seqToken) return;
+          finished = true;
+          clearTimeout(guard);
+          usingFallbackAudio = false;
+          fallbackAudio.onended = null;
+          fallbackAudio.onerror = null;
+          fallbackAudio.onloadedmetadata = null;
+          done();
+        }
+        fallbackAudio.onloadedmetadata = () => {
+          if (finished || token !== seqToken) return;
+          clearTimeout(guard);
+          const ms = Math.max(4000, Math.ceil((fallbackAudio.duration || 6) * 1000) + 1200);
+          guard = setTimeout(finish, ms);
+        };
+        fallbackAudio.onended = finish;
+        fallbackAudio.onerror = () => {
+          clearTimeout(guard);
+          usingFallbackAudio = false;
+          fallbackAudio.onended = null;
+          fallbackAudio.onerror = null;
+          fallbackAudio.onloadedmetadata = null;
+          speakText(fallbackText, slow, token, onStart, done);
+        };
+        if (token === seqToken && onStart) onStart();
+        const p = fallbackAudio.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            clearTimeout(guard);
+            usingFallbackAudio = false;
+            fallbackAudio.onended = null;
+            fallbackAudio.onerror = null;
+            fallbackAudio.onloadedmetadata = null;
+            speakText(fallbackText, slow, token, onStart, done);
+          });
+        }
+      } catch (e) {
+        usingFallbackAudio = false;
+        speakText(fallbackText, slow, token, onStart, done);
+      }
+    }
+
+    function playOne(item, token, done) {
+      const clipId = item.id;
+      const fallbackText = item.text;
+      const slow = Boolean(item.slow);
+      const onStart = () => {
+        if (token === seqToken && item.onStart) item.onStart();
+      };
+      const finishItem = () => {
+        if (token === seqToken && item.onEnd) item.onEnd();
+        done();
+      };
+      if (!S.soundOn || token !== seqToken) {
+        done();
+        return;
+      }
+      const url = resolveClipUrl(clipId);
+      if (!url) {
+        speakText(fallbackText, slow, token, onStart, finishItem);
+        return;
+      }
+      const ctx = getAC();
+      if (ctx && typeof fetch === "function") {
+        loadBuffer(clipId, url).then(buf => {
+          if (!S.soundOn || token !== seqToken) return;
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          currentSource = src;
+          let finished = false;
+          const guardMs = Math.max(1200, Math.ceil(buf.duration * 1000) + 600);
+          const finish = () => {
+            if (finished || token !== seqToken) return;
+            finished = true;
+            clearTimeout(guard);
+            if (currentSource === src) currentSource = null;
+            finishItem();
+          };
+          const guard = setTimeout(finish, guardMs);
+          src.onended = finish;
+          onStart();
+          src.start(0);
+        }).catch(() => {
+          if (token !== seqToken) return;
+          playViaElement(url, fallbackText, slow, token, onStart, finishItem);
+        });
+        return;
+      }
+      playViaElement(url, fallbackText, slow, token, onStart, finishItem);
+    }
+
+    function playSequence(items, onDone) {
+      stopAll();
+      if (!S.soundOn || !items.length) {
+        if (onDone) onDone();
+        return;
+      }
+      const token = seqToken;
+      let idx = 0;
+      function next() {
+        if (token !== seqToken) return;
+        if (idx >= items.length) {
+          if (onDone) onDone();
+          return;
+        }
+        const isFirst = idx === 0;
+        const item = items[idx++];
+        const waitMs = (typeof item.gapBefore === "number")
+          ? Math.max(0, item.gapBefore)
+          : (isFirst ? 0 : 120);
+        const run = () => {
+          if (token !== seqToken) return;
+          playOne(item, token, next);
+        };
+        if (waitMs > 0) {
+          gapTimer = setTimeout(() => {
+            gapTimer = null;
+            run();
+          }, waitMs);
+        } else {
+          run();
+        }
+      }
+      next();
+    }
+
+    function clipCount() {
+      return sharedClipSet.size + raceClipSet.size;
+    }
+
+    return { playSequence, stopAll, setOnStop, clipCount };
+  })();
+
+  // ---------- Book-Word Similarity & 3-Level Distractor Engine ----------
+  function getActivePool() {
+    if (S.section === "all") return ALL_WORDS;
+    const sec = READING_SECTIONS.find(s => s.id === S.section);
+    return sec ? sec.words.map(item => ({ ...item, sectionId: sec.id })) : ALL_WORDS;
+  }
+
+  function shuffle(arr) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  function wordSimilarity(a, b) {
+    const x = a.toLowerCase();
+    const y = b.toLowerCase();
+    if (x === y) return 99;
+    const setX = new Set(x);
+    const setY = new Set(y);
+    let shared = 0;
+    for (const ch of setX) if (setY.has(ch)) shared++;
+    let score = shared * 10;
+    const minLen = Math.min(x.length, y.length);
+    for (let i = 0; i < minLen; i++) {
+      if (x[i] === y[i]) score += 4;
+    }
+    if (x[0] === y[0]) score += 3;
+    if (x.slice(-2) === y.slice(-2)) score += 6;
+    if (x[0] === y[0] && x[x.length - 1] === y[y.length - 1]) score += 5;
+    return score;
+  }
+
+  function pickChoices(target, count, difficulty, activePool) {
+    const want = Math.max(1, Math.min(4, count - 1));
+    const activeSet = new Set(activePool.map(w => w.word));
+    const allCandidates = ALL_WORDS.filter(w => w.word !== target.word).map(w => ({
+      entry: w,
+      score: wordSimilarity(target.word, w.word),
+      inSection: activeSet.has(w.word)
+    }));
+
+    const chosen = [];
+    const used = new Set([target.word]);
+
+    function takeFrom(list) {
+      for (const item of shuffle(list)) {
+        if (chosen.length >= want) break;
+        if (!used.has(item.entry.word)) {
+          used.add(item.entry.word);
+          chosen.push(item.entry);
+        }
+      }
+    }
+
+    if (difficulty === "easy") {
+      takeFrom(allCandidates.filter(c => c.score === 0 && c.inSection));
+      takeFrom(allCandidates.filter(c => c.score === 0 && !c.inSection));
+      if (chosen.length < want) {
+        const rest = allCandidates.filter(c => !used.has(c.entry.word));
+        rest.sort((a, b) => a.score - b.score || Number(b.inSection) - Number(a.inSection));
+        for (const c of rest) {
+          if (chosen.length >= want) break;
+          used.add(c.entry.word);
+          chosen.push(c.entry);
+        }
+      }
+    } else if (difficulty === "medium") {
+      const isOneShared = c => {
+        const setT = new Set(target.word.toLowerCase());
+        const setC = new Set(c.entry.word.toLowerCase());
+        let shared = 0;
+        for (const ch of setT) if (setC.has(ch)) shared++;
+        return shared === 1;
+      };
+      takeFrom(allCandidates.filter(c => isOneShared(c) && c.inSection));
+      takeFrom(allCandidates.filter(c => isOneShared(c) && !c.inSection));
+      if (chosen.length < want) {
+        const rest = allCandidates.filter(c => !used.has(c.entry.word));
+        rest.sort((a, b) => Math.abs(a.score - 12) - Math.abs(b.score - 12) || Number(b.inSection) - Number(a.inSection));
+        for (const c of rest) {
+          if (chosen.length >= want) break;
+          used.add(c.entry.word);
+          chosen.push(c.entry);
+        }
+      }
+    } else {
+      const grouped = new Map();
+      for (const c of allCandidates) {
+        const band = c.score;
+        if (!grouped.has(band)) grouped.set(band, []);
+        grouped.get(band).push(c);
+      }
+      const bands = Array.from(grouped.keys()).sort((a, b) => b - a);
+      for (const band of bands) {
+        if (chosen.length >= want) break;
+        const list = grouped.get(band);
+        takeFrom(list.filter(c => c.inSection));
+        takeFrom(list.filter(c => !c.inSection));
+      }
+    }
+
+    return shuffle([target, ...chosen]);
+  }
+
+  // ---------- Artwork & HUD Rendering Helpers ----------
+  function scopedBuddySvg(id, suffix) {
+    return BUDDY_ART[id].replace(/buddy-([a-z]+)-([a-z0-9]+)/g, `buddy-$1-$2-${suffix}`);
+  }
+
+  function scopedRacerSvg(opp, suffix) {
+    if (opp.artSource === "buddy") {
+      return scopedBuddySvg(opp.artKey, suffix);
+    }
+    return EXTRA_RACER_ART[opp.artKey].replace(/racer-([a-z]+)-([a-z0-9]+)/g, `racer-$1-$2-${suffix}`);
+  }
+
+  function getNextChallenger() {
+    return OPPONENTS.find(o => !(S.defeated[o.id] > 0)) || null;
+  }
+
+  function crownCount() {
+    return OPPONENTS.filter(o => (S.defeated[o.id] || 0) > 0).length;
+  }
+
+  function renderCrownShelf() {
+    const wonTotal = crownCount();
+    el.crownSlots.innerHTML = OPPONENTS.map(opp => {
+      const won = (S.defeated[opp.id] || 0) > 0;
+      return `<span class="crown-slot${won ? " won" : ""}" title="${opp.name}${won ? " beaten!" : ""}" aria-hidden="true">${won ? "👑" : opp.emoji}</span>`;
+    }).join("");
+    el.crownLabel.textContent = `${wonTotal}/${OPPONENTS.length}`;
+  }
+
+  function renderModeTag() {
+    const secName = S.section === "all"
+      ? "All"
+      : (READING_SECTIONS.find(s => s.id === S.section)?.title || "Page 5");
+    const paceName = S.pacing[0].toUpperCase() + S.pacing.slice(1);
+    el.modeTag.textContent = `${secName} · ${paceName}`;
+  }
+
+  function renderSoundBtn() {
+    el.soundBtn.textContent = S.soundOn ? "🔊" : "🔇";
+    el.soundBtn.setAttribute("aria-pressed", String(S.soundOn));
+    el.soundBtn.setAttribute("aria-label", S.soundOn ? "Sound on (click to mute)" : "Sound muted (click to turn on)");
+  }
+
+  function renderRidePicker() {
+    el.rideChoices.innerHTML = "";
+    BUDDIES.forEach((b, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ride-opt";
+      btn.setAttribute("aria-label", `Ride ${b.name}`);
+      btn.setAttribute("aria-pressed", String(S.buddyIndex === idx));
+      btn.innerHTML = scopedBuddySvg(b.id, `pick-${idx}`);
+      btn.addEventListener("click", () => {
+        getAC();
+        S.buddyIndex = idx;
+        saveState();
+        sfxSparkle();
+        renderRidePicker();
+        renderBuddyButton();
+      });
+      el.rideChoices.appendChild(btn);
+    });
+  }
+
+  function renderLobby() {
+    const nextUp = getNextChallenger();
+    const won = crownCount();
+    if (won === OPPONENTS.length) {
+      el.lobbySub.textContent = "👑 Grand Champion! Pick any rival for a victory lap!";
+    } else if (nextUp) {
+      el.lobbySub.textContent = `Pick any racer! Next Challenger: ${nextUp.emoji} ${nextUp.name}`;
+    } else {
+      el.lobbySub.textContent = "Pick who you want to beat, then press GO RACE!";
+    }
+
+    el.rivalGrid.innerHTML = "";
+    OPPONENTS.forEach(opp => {
+      const wins = S.defeated[opp.id] || 0;
+      const isSelected = opp.id === S.selectedOpponent;
+      const isNext = nextUp && nextUp.id === opp.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rival-card";
+      btn.dataset.opp = opp.id;
+      btn.setAttribute("aria-pressed", String(isSelected));
+      btn.setAttribute("aria-label", `${opp.name}, ${opp.tierLabel}${wins > 0 ? ", crowned" : ""}`);
+
+      const badgeHtml = wins > 0
+        ? `<span class="rival-badge crowned">👑 Beat!</span>`
+        : (isNext ? `<span class="rival-badge next-up">⭐ Next!</span>` : "");
+      const winsHtml = wins > 1 ? `<span class="rival-wins">×${wins}</span>` : "";
+
+      btn.innerHTML = `
+        ${winsHtml}
+        ${badgeHtml}
+        <div class="rival-art" aria-hidden="true">${scopedRacerSvg(opp, "card-" + opp.id)}</div>
+        <div>
+          <div class="rival-name">${opp.name}</div>
+          <span class="rival-tier">${opp.tierLabel}</span>
+          <div class="rival-tagline">${opp.tagline}</div>
+        </div>
+      `;
+      btn.addEventListener("click", () => {
+        getAC();
+        S.selectedOpponent = opp.id;
+        R.opponent = opp;
+        saveState();
+        sfxSparkle();
+        renderLobby();
+      });
+      el.rivalGrid.appendChild(btn);
+    });
+
+    const cur = OPPONENTS.find(o => o.id === S.selectedOpponent) || OPPONENTS[0];
+    R.opponent = cur;
+    el.startRaceText.textContent = `Race ${cur.name}!`;
+    renderRidePicker();
+  }
+
+  function renderBuddyButton() {
+    const b = BUDDIES[S.buddyIndex];
+    el.buddyAvatar.innerHTML = scopedBuddySvg(b.id, "hud");
+    el.buddyName.textContent = b.name;
+    el.zahraToken.innerHTML = `${scopedBuddySvg(b.id, "track-z")}<span class="zahra-badge">🦋</span>`;
+  }
+
+  function renderTrackVisuals() {
+    const zPct = Math.max(0, Math.min(100, R.zahraPos));
+    const rPct = Math.max(0, Math.min(100, R.rivalPos));
+    el.zahraFill.style.width = zPct + "%";
+    el.zahraToken.style.left = (4 + zPct * 0.92) + "%";
+    el.rivalFill.style.width = rPct + "%";
+    el.rivalToken.style.left = (4 + rPct * 0.92) + "%";
+  }
+
+  function renderPicture(entry) {
+    if (entry.art && READING_ART[entry.art]) {
+      el.pictureWrap.innerHTML = READING_ART[entry.art];
+    } else if (entry.emoji) {
+      el.pictureWrap.innerHTML = `<span class="emoji-fallback" role="img" aria-label="${entry.label || entry.word}">${entry.emoji}</span>`;
+    } else {
+      el.pictureWrap.innerHTML = `<span class="emoji-fallback" role="img" aria-label="${entry.word}">🏁</span>`;
+    }
+  }
+
+  function wordInnerHTML(entry) {
+    const letters = entry.word;
+    const first = letters[0];
+    const rest = letters.slice(1);
+    const phonicsHtml = S.showPhonics
+      ? `<span class="word-phonics">${entry.phonics || letters.split("").join("-")}</span>`
+      : "";
+    return `${phonicsHtml}<span class="word-main"><span class="first-letter">${first}</span>${rest}</span>`;
+  }
+
+  function renderChoices() {
+    el.wordsList.className = "words-list";
+    if (R.choices.length >= 4) el.wordsList.classList.add("grid-2");
+    if (R.choices.length === 5) el.wordsList.classList.add("count-5");
+    el.wordsList.innerHTML = "";
+    R.choices.forEach((entry, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "word-card";
+      btn.dataset.word = entry.word;
+      btn.dataset.index = String(idx);
+      btn.setAttribute("aria-label", entry.word);
+      btn.innerHTML = wordInnerHTML(entry);
+      btn.addEventListener("click", () => handleChoiceTap(entry, btn));
+      el.wordsList.appendChild(btn);
+    });
+  }
+
+  function burstConfetti(amount) {
+    if (REDUCED_MOTION) return;
+    const pieces = ["👑", "🏁", "⭐", "💖", "✨", "🦋", "🦄", "⚡"];
+    for (let i = 0; i < amount; i++) {
+      const span = document.createElement("span");
+      span.className = "conf";
+      span.textContent = pieces[Math.floor(Math.random() * pieces.length)];
+      span.style.left = (Math.random() * 96 + 2) + "vw";
+      span.style.fontSize = (20 + Math.random() * 18) + "px";
+      span.style.animationDuration = (1.4 + Math.random() * 1.1) + "s";
+      span.style.animationDelay = (Math.random() * 0.35) + "s";
+      el.confetti.appendChild(span);
+      setTimeout(() => span.remove(), 3000);
+    }
+  }
+
+  // ---------- Smart-Paced Live Race Loop ----------
+  function stopRaceLoop() {
+    if (R.rafId !== null) {
+      cancelAnimationFrame(R.rafId);
+      R.rafId = null;
+    }
+    R.lastFrameAt = 0;
+  }
+
+  function setReadingAloudFlag(active) {
+    R.isReadingAloud = active;
+    el.rivalStatus.hidden = !active;
+    if (!active) {
+      // Give Zahra a short calm beat right after Daddy finishes reading choices
+      R.roundThinkReadyAt = performance.now() + 450;
+    }
+  }
+
+  function raceTick(now) {
+    if (R.view !== "racing" || R.raceOver) {
+      stopRaceLoop();
+      return;
+    }
+    if (!R.lastFrameAt) R.lastFrameAt = now;
+    const dt = Math.min(0.12, Math.max(0, (now - R.lastFrameAt) / 1000));
+    R.lastFrameAt = now;
+
+    const paused = R.solved || R.isReadingAloud || el.grownDialog.open || now < R.roundThinkReadyAt;
+    if (!paused) {
+      const paceMult = PACING_MULT[S.pacing] || 1.0;
+      let speed = R.opponent.baseSpeed * paceMult;
+
+      // Kid-fair rubber-banding: gentle comeback window & dramatic photo finish
+      if (R.rivalPos > R.zahraPos + 28) speed *= 0.65;
+      if (R.rivalPos > 90) speed *= 0.72;
+
+      R.rivalPos = Math.min(FINISH_LINE, R.rivalPos + speed * dt);
+      renderTrackVisuals();
+
+      if (R.rivalPos >= FINISH_LINE) {
+        finishRace(false);
+        return;
+      }
+    }
+
+    R.rafId = requestAnimationFrame(raceTick);
+  }
+
+  function startRaceLoop() {
+    stopRaceLoop();
+    R.lastFrameAt = performance.now();
+    R.rafId = requestAnimationFrame(raceTick);
+  }
+
+  // ---------- Game Flow ----------
+  function showView(name) {
+    R.view = name;
+    el.lobbyScreen.hidden = name !== "lobby";
+    el.raceScreen.hidden = name !== "racing";
+    el.finishScreen.hidden = name !== "finish";
+    el.rivalsBtn.hidden = name === "lobby";
+    if (name !== "racing") {
+      stopRaceLoop();
+      clearAdvanceTimer();
+    }
+  }
+
+  function refillDeck() {
+    const pool = getActivePool();
+    let fresh = shuffle(pool);
+    if (R.lastWord && fresh.length > 1 && fresh[0].word === R.lastWord) {
+      [fresh[0], fresh[1]] = [fresh[1], fresh[0]];
+    }
+    R.deck = fresh;
+  }
+
+  function clearAdvanceTimer() {
+    if (R.advanceTimer) {
+      clearTimeout(R.advanceTimer);
+      R.advanceTimer = null;
+    }
+  }
+
+  function clearReadingHighlight() {
+    el.wordsList.querySelectorAll(".word-card.reading-now").forEach(b => {
+      b.classList.remove("reading-now");
+    });
+    if (R.isReadingAloud) setReadingAloudFlag(false);
+  }
+
+  Voice.setOnStop(clearReadingHighlight);
+
+  function buildChoiceReadItems(firstGapMs) {
+    return R.choices.map((entry, idx) => ({
+      id: `word_${entry.word}`,
+      text: entry.word,
+      slow: true,
+      gapBefore: idx === 0 ? firstGapMs : 720,
+      onStart: () => {
+        el.wordsList.querySelectorAll(".word-card.reading-now").forEach(b => {
+          b.classList.remove("reading-now");
+        });
+        const card = el.wordsList.querySelector(`[data-word="${entry.word}"]`);
+        if (card && !card.classList.contains("tucked") && !card.classList.contains("matched")) {
+          card.classList.add("reading-now");
+        }
+      }
+    }));
+  }
+
+  function readChoicesAloud(firstGapMs) {
+    if (!S.readWordsAloud || !S.soundOn || R.view !== "racing" || R.solved || R.raceOver || el.grownDialog.open) {
+      setReadingAloudFlag(false);
+      return;
+    }
+    setReadingAloudFlag(true);
+    Voice.playSequence(buildChoiceReadItems(firstGapMs), () => {
+      clearReadingHighlight();
+    });
+  }
+
+  function startRound(opts) {
+    if (R.raceOver) return;
+    clearAdvanceTimer();
+    clearReadingHighlight();
+    Voice.stopAll();
+    if (!R.deck.length) refillDeck();
+    R.current = R.deck.shift();
+    R.lastWord = R.current.word;
+    R.tuckedWords.clear();
+    R.tries = 0;
+    R.solved = false;
+
+    const pool = getActivePool();
+    R.choices = pickChoices(R.current, S.choiceCount, S.difficulty, pool);
+
+    renderPicture(R.current);
+    renderChoices();
+    el.promptText.textContent = "Tap the picture's word to ZOOM!";
+    el.nextBtn.hidden = true;
+    R.roundThinkReadyAt = performance.now() + 650;
+    announce(`New picture ready. Beat ${R.opponent.name}!`);
+
+    if (!(opts && opts.skipReadAloud) && S.readWordsAloud && !el.grownDialog.open) {
+      readChoicesAloud(380);
+    }
+  }
+
+  function startRace(opponent) {
+    getAC();
+    R.opponent = opponent || OPPONENTS.find(o => o.id === S.selectedOpponent) || OPPONENTS[0];
+    S.selectedOpponent = R.opponent.id;
+    saveState();
+
+    R.zahraPos = 0;
+    R.rivalPos = 0;
+    R.raceOver = false;
+    R.zahraWon = false;
+    R.raceWords = [];
+    R.turboCount = 0;
+    el.turboTag.hidden = true;
+
+    el.rivalLane.style.setProperty("--rival-color", R.opponent.color);
+    el.rivalLane.style.setProperty("--rival-grad", R.opponent.grad);
+    el.rivalLaneName.textContent = R.opponent.name;
+    el.rivalToken.innerHTML = scopedRacerSvg(R.opponent, "track-r");
+    renderBuddyButton();
+    renderTrackVisuals();
+    refillDeck();
+    showView("racing");
+    sfxRaceStart();
+    track("racing-start");
+
+    startRound({ skipReadAloud: true });
+    startRaceLoop();
+
+    const seq = [
+      { id: "guide_prompt", text: READING_VOICE.script.guide_prompt }
+    ];
+    if (S.readWordsAloud) {
+      setReadingAloudFlag(true);
+      seq.push(...buildChoiceReadItems(460));
+    } else {
+      setReadingAloudFlag(true);
+    }
+    Voice.playSequence(seq, () => {
+      clearReadingHighlight();
+    });
+  }
+
+  function applyGentleHint(speakCue) {
+    if (R.solved || R.raceOver || !R.current) return;
+    const matchBtn = el.wordsList.querySelector(`[data-word="${R.current.word}"]`);
+    if (matchBtn && !matchBtn.classList.contains("hint-glow")) {
+      matchBtn.classList.add("hint-glow");
+    }
+    if (speakCue) {
+      sfxSparkle();
+      setReadingAloudFlag(true);
+      Voice.playSequence([{ id: "guide_prompt", text: READING_VOICE.script.guide_prompt }], () => {
+        clearReadingHighlight();
+      });
+    }
+    el.promptText.textContent = `Listen for "${R.current.word[0]}..."!`;
+  }
+
+  function showTurboFlash() {
+    el.turboTag.hidden = false;
+    el.zahraToken.classList.remove("turbo-pop");
+    void el.zahraToken.offsetWidth;
+    el.zahraToken.classList.add("turbo-pop");
+    clearTimeout(R.turboTagTimer);
+    R.turboTagTimer = setTimeout(() => {
+      el.turboTag.hidden = true;
+    }, 1100);
+  }
+
+  function handleChoiceTap(entry, btn) {
+    if (R.solved || R.raceOver || R.tuckedWords.has(entry.word) || btn.getAttribute("aria-disabled") === "true") {
+      return;
+    }
+    clearReadingHighlight();
+
+    if (entry.word === R.current.word) {
+      R.solved = true;
+      clearAdvanceTimer();
+      btn.classList.remove("hint-glow");
+      btn.classList.add("matched");
+      el.wordsList.querySelectorAll(".word-card").forEach(b => {
+        if (b !== btn) b.classList.add("faded-win");
+      });
+
+      el.pictureBtn.classList.remove("bounce");
+      void el.pictureBtn.offsetWidth;
+      el.pictureBtn.classList.add("bounce");
+
+      el.buddyBtn.classList.remove("hop");
+      void el.buddyBtn.offsetWidth;
+      el.buddyBtn.classList.add("hop");
+
+      const isTurbo = R.tries === 0;
+      const step = isTurbo ? TURBO_STEP : MATCH_STEP;
+      R.zahraPos = Math.min(FINISH_LINE, R.zahraPos + step);
+      if (isTurbo) {
+        R.turboCount += 1;
+        showTurboFlash();
+      }
+      renderTrackVisuals();
+
+      const word = R.current.word;
+      S.totalStars += 1;
+      S.wordStars[word] = (S.wordStars[word] || 0) + 1;
+      saveState();
+
+      R.raceWords.push(R.current);
+      el.promptText.textContent = isTurbo ? `⚡ TURBO BOOST! "${word}"!` : `Zoom! That says "${word}"!`;
+      el.nextBtn.hidden = false;
+      announce(isTurbo ? `Turbo boost! You matched ${word}!` : `Awesome! You matched ${word}!`);
+      track("racing-match");
+
+      const praiseList = READING_VOICE.script.praise;
+      const pIdx = R.praiseIndex % praiseList.length;
+      R.praiseIndex++;
+
+      const wonRace = R.zahraPos >= FINISH_LINE;
+      if (wonRace) {
+        R.raceOver = true;
+        stopRaceLoop();
+        sfxVictoryFanfare();
+        burstConfetti(30);
+      } else if (isTurbo) {
+        sfxTurboBoost();
+        burstConfetti(16);
+      } else {
+        sfxWinStep();
+        burstConfetti(10);
+      }
+
+      const advanceNow = () => {
+        if (R.view !== "racing" || !R.solved) return;
+        clearAdvanceTimer();
+        if (wonRace) {
+          finishRace(true);
+        } else {
+          startRound();
+        }
+      };
+
+      Voice.playSequence([
+        { id: `word_${word}`, text: word },
+        { id: `praise_${pIdx + 1}`, text: praiseList[pIdx] }
+      ], () => {
+        if (wonRace) {
+          clearAdvanceTimer();
+          R.advanceTimer = setTimeout(advanceNow, 500);
+        } else if (S.autoNext && R.solved) {
+          clearAdvanceTimer();
+          R.advanceTimer = setTimeout(advanceNow, S.soundOn ? 520 : 950);
+        }
+      });
+
+      if ((wonRace || S.autoNext) && !R.advanceTimer) {
+        R.advanceTimer = setTimeout(advanceNow, S.soundOn ? 9000 : 950);
+      }
+      return;
+    }
+
+    // Zero-Negative-Feedback Gentle Try Again!
+    R.tries += 1;
+    R.tuckedWords.add(entry.word);
+    btn.classList.add("tucked");
+    btn.setAttribute("aria-disabled", "true");
+    sfxSoftPluck();
+
+    const nudges = READING_VOICE.script.guide_nudge;
+    const nIdx = R.nudgeIndex % nudges.length;
+    R.nudgeIndex++;
+    el.promptText.textContent = "Good try! Tap another word!";
+    announce("Good try! Check another word.");
+
+    const now = performance.now();
+    if (now - R.lastNudgeAt > 1400) {
+      R.lastNudgeAt = now;
+      setReadingAloudFlag(true);
+      Voice.playSequence([{ id: `guide_nudge_${nIdx + 1}`, text: nudges[nIdx] }], () => {
+        clearReadingHighlight();
+      });
+    }
+
+    const remaining = R.choices.length - R.tuckedWords.size;
+    if (R.tries >= 2 || remaining <= 2) {
+      applyGentleHint(false);
+    }
+  }
+
+  function finishRace(zahraWon) {
+    R.raceOver = true;
+    R.zahraWon = zahraWon;
+    stopRaceLoop();
+    clearAdvanceTimer();
+    clearReadingHighlight();
+
+    const opp = R.opponent;
+    const ride = BUDDIES[S.buddyIndex];
+
+    if (zahraWon) {
+      S.totalRacesWon += 1;
+      S.defeated[opp.id] = (S.defeated[opp.id] || 0) + 1;
+      saveState();
+      renderCrownShelf();
+      track("racing-win");
+
+      el.podiumStage.innerHTML = `
+        <div class="podium-slot">
+          <div class="podium-avatar">${scopedRacerSvg(opp, "pod-r")}</div>
+          <div class="podium-step second">2nd · ${opp.name}</div>
+        </div>
+        <div class="podium-slot">
+          <div class="podium-crown" aria-hidden="true">👑</div>
+          <div class="podium-avatar">${scopedBuddySvg(ride.id, "pod-z")}</div>
+          <div class="podium-step first">1st · 🦋 Zahra!</div>
+        </div>
+      `;
+
+      const nextUnbeaten = getNextChallenger();
+      const idx = OPPONENTS.findIndex(o => o.id === opp.id);
+      const nextOpp = nextUnbeaten || OPPONENTS[(idx + 1) % OPPONENTS.length];
+
+      el.finishTitle.textContent = `Zahra Beat ${opp.name}! 👑`;
+      el.finishSub.textContent = R.turboCount > 0
+        ? `Woohoo! ${R.turboCount} Turbo Boost${R.turboCount === 1 ? "" : "s"}! Tap any word below to hear it:`
+        : `You zoomed across the finish line first! Tap a word below to hear it:`;
+
+      el.primaryFinishText.textContent = `Race ${nextOpp.name}!`;
+      el.primaryFinishBtn.dataset.action = "next";
+      el.primaryFinishBtn.dataset.opp = nextOpp.id;
+      el.rematchBtn.hidden = false;
+
+      showView("finish");
+      burstConfetti(36);
+      announce(`Hooray Zahra! You beat ${opp.name} and won a crown!`);
+      Voice.playSequence([{ id: "chapter_done", text: RACE_VOICE.script.race_win }]);
+    } else {
+      sfxCloseRace();
+      track("racing-close");
+
+      el.podiumStage.innerHTML = `
+        <div class="podium-slot">
+          <div class="podium-crown" aria-hidden="true">⚡</div>
+          <div class="podium-avatar">${scopedBuddySvg(ride.id, "pod-z")}</div>
+          <div class="podium-step first">🦋 So Close!</div>
+        </div>
+        <div class="podium-slot">
+          <div class="podium-avatar">${scopedRacerSvg(opp, "pod-r")}</div>
+          <div class="podium-step second">${opp.emoji} ${opp.name}</div>
+        </div>
+      `;
+
+      el.finishTitle.textContent = `So Close, Zahra! ⚡`;
+      el.finishSub.textContent = `${opp.name} snuck across first — you were right behind! Ready for a rematch?`;
+      el.primaryFinishText.textContent = `Rematch ${opp.name}!`;
+      el.primaryFinishBtn.dataset.action = "rematch";
+      el.primaryFinishBtn.dataset.opp = opp.id;
+      el.rematchBtn.hidden = true;
+
+      showView("finish");
+      burstConfetti(14);
+      announce(`So close, Zahra! ${opp.name} snuck ahead. Tap rematch to beat them!`);
+      Voice.playSequence([{ id: "race_close", text: RACE_VOICE.script.race_close }]);
+    }
+
+    // Tappable race words row
+    el.masteredRow.innerHTML = "";
+    const seen = new Set();
+    for (const w of R.raceWords) {
+      if (seen.has(w.word)) continue;
+      seen.add(w.word);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "word-badge";
+      b.textContent = w.word;
+      b.addEventListener("click", () => {
+        getAC();
+        sfxSparkle();
+        Voice.playSequence([{ id: `word_${w.word}`, text: w.word }]);
+      });
+      el.masteredRow.appendChild(b);
+    }
+  }
+
+  // ---------- Grown-ups Settings Modal ----------
+  function renderSettingsDialog() {
+    el.sectionChoices.innerHTML = "";
+    const opts = [
+      ...READING_SECTIONS.map(sec => ({
+        id: sec.id,
+        label: `${sec.icon || "📖"} ${sec.title} (${sec.words.length})`
+      })),
+      { id: "all", label: `🌈 All Words (${ALL_WORDS.length})` }
+    ];
+    opts.forEach(opt => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "seg-btn";
+      b.textContent = opt.label;
+      b.setAttribute("aria-pressed", String(S.section === opt.id));
+      b.addEventListener("click", () => {
+        if (S.section === opt.id) return;
+        S.section = opt.id;
+        saveState();
+        refillDeck();
+        renderModeTag();
+        renderSettingsDialog();
+        if (R.view === "racing" && !R.raceOver) {
+          R.pendingReadOnClose = true;
+          startRound({ skipReadAloud: true });
+        }
+      });
+      el.sectionChoices.appendChild(b);
+    });
+
+    el.pacingChoices.querySelectorAll("[data-pace]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.pace === S.pacing));
+    });
+    el.paceHint.textContent = PACE_NOTES[S.pacing] || PACE_NOTES.fair;
+
+    el.difficultyChoices.querySelectorAll("[data-diff]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.diff === S.difficulty));
+    });
+    el.diffHint.textContent = DIFF_NOTES[S.difficulty] || DIFF_NOTES.easy;
+
+    el.countChoices.querySelectorAll("[data-count]").forEach(b => {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.count) === S.choiceCount));
+    });
+
+    el.toggleReadWords.setAttribute("aria-pressed", String(S.readWordsAloud));
+    el.readWordsPill.textContent = S.readWordsAloud ? "ON" : "OFF";
+    el.togglePhonics.setAttribute("aria-pressed", String(S.showPhonics));
+    el.phonicsPill.textContent = S.showPhonics ? "ON" : "OFF";
+    el.toggleSpeakPic.setAttribute("aria-pressed", String(S.speakOnPicture));
+    el.speakPicPill.textContent = S.speakOnPicture ? "ON" : "OFF";
+    el.toggleAutoNext.setAttribute("aria-pressed", String(S.autoNext));
+    el.autoNextPill.textContent = S.autoNext ? "ON" : "OFF";
+
+    const clips = Voice.clipCount();
+    el.voiceStatus.textContent = clips > 0
+      ? `Daddy's voice active (${clips} shared clip${clips === 1 ? "" : "s"})`
+      : "Built-in friendly voice active";
+
+    const pool = getActivePool();
+    el.progressGrid.innerHTML = "";
+    pool.forEach(entry => {
+      const stars = S.wordStars[entry.word] || 0;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "prog-chip" + (stars > 0 ? " has-stars" : "");
+      chip.innerHTML = `${entry.word}<span>${stars > 0 ? "⭐ " + stars : "—"}</span>`;
+      chip.addEventListener("click", () => {
+        getAC();
+        sfxSparkle();
+        Voice.playSequence([{ id: `word_${entry.word}`, text: entry.word }]);
+      });
+      el.progressGrid.appendChild(chip);
+    });
+
+    const c = crownCount();
+    el.totalStatsText.textContent = `${S.totalRacesWon} win${S.totalRacesWon === 1 ? "" : "s"} · ${c}/${OPPONENTS.length} crowns`;
+  }
+
+  function openGrownDialog() {
+    clearAdvanceTimer();
+    Voice.stopAll();
+    R.pendingReadOnClose = false;
+    R.resetArmed = false;
+    el.resetBtn.classList.remove("confirm");
+    el.resetBtn.textContent = "Reset progress";
+    renderSettingsDialog();
+    el.grownDialog.showModal();
+  }
+
+  // Safari fallback for light dismiss on <dialog closedby="any">
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    el.grownDialog.addEventListener("click", event => {
+      if (event.target !== el.grownDialog) return;
+      const rect = el.grownDialog.getBoundingClientRect();
+      const inside = (
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width
+      );
+      if (!inside) el.grownDialog.close();
+    });
+  }
+
+  el.grownDialog.addEventListener("close", () => {
+    el.grownDialog.returnValue = "";
+    R.lastFrameAt = performance.now();
+    R.roundThinkReadyAt = performance.now() + 500;
+    const shouldRead = R.pendingReadOnClose && R.view === "racing" && !R.solved && !R.raceOver && S.readWordsAloud;
+    R.pendingReadOnClose = false;
+    if (shouldRead) {
+      readChoicesAloud(320);
+    }
+  });
+
+  // ---------- Event Wiring ----------
+  el.startRaceBtn.addEventListener("click", () => {
+    startRace(R.opponent);
+  });
+
+  el.rivalsBtn.addEventListener("click", () => {
+    Voice.stopAll();
+    sfxSparkle();
+    renderLobby();
+    showView("lobby");
+  });
+
+  el.primaryFinishBtn.addEventListener("click", () => {
+    const oppId = el.primaryFinishBtn.dataset.opp;
+    const nextOpp = OPPONENTS.find(o => o.id === oppId) || R.opponent;
+    startRace(nextOpp);
+  });
+
+  el.rematchBtn.addEventListener("click", () => {
+    startRace(R.opponent);
+  });
+
+  el.allRivalsBtn.addEventListener("click", () => {
+    Voice.stopAll();
+    sfxSparkle();
+    renderLobby();
+    showView("lobby");
+  });
+
+  el.nextBtn.addEventListener("click", () => {
+    clearAdvanceTimer();
+    if (R.zahraPos >= FINISH_LINE) {
+      finishRace(true);
+    } else {
+      startRound();
+    }
+  });
+
+  el.pictureBtn.addEventListener("click", () => {
+    if (!R.current || R.raceOver) return;
+    getAC();
+    el.pictureBtn.classList.remove("bounce");
+    void el.pictureBtn.offsetWidth;
+    el.pictureBtn.classList.add("bounce");
+    sfxSparkle();
+    if (S.speakOnPicture) {
+      setReadingAloudFlag(true);
+      Voice.playSequence([{ id: `word_${R.current.word}`, text: R.current.word }], () => {
+        clearReadingHighlight();
+      });
+    } else {
+      setReadingAloudFlag(true);
+      Voice.playSequence([{ id: "guide_prompt", text: READING_VOICE.script.guide_prompt }], () => {
+        clearReadingHighlight();
+      });
+    }
+  });
+
+  el.buddyBtn.addEventListener("click", () => {
+    getAC();
+    S.buddyIndex = (S.buddyIndex + 1) % BUDDIES.length;
+    saveState();
+    renderBuddyButton();
+    el.buddyBtn.classList.remove("hop");
+    void el.buddyBtn.offsetWidth;
+    el.buddyBtn.classList.add("hop");
+    sfxSparkle();
+  });
+
+  el.hintBtn.addEventListener("click", () => {
+    getAC();
+    applyGentleHint(true);
+  });
+
+  el.soundBtn.addEventListener("click", () => {
+    S.soundOn = !S.soundOn;
+    saveState();
+    renderSoundBtn();
+    if (!S.soundOn) Voice.stopAll();
+    else sfxSparkle();
+  });
+
+  el.grownBtn.addEventListener("click", openGrownDialog);
+
+  el.pacingChoices.addEventListener("click", e => {
+    const b = e.target.closest("[data-pace]");
+    if (!b) return;
+    const pace = b.dataset.pace;
+    if (S.pacing === pace) return;
+    S.pacing = pace;
+    saveState();
+    renderModeTag();
+    renderSettingsDialog();
+  });
+
+  el.difficultyChoices.addEventListener("click", e => {
+    const b = e.target.closest("[data-diff]");
+    if (!b) return;
+    const diff = b.dataset.diff;
+    if (S.difficulty === diff) return;
+    S.difficulty = diff;
+    saveState();
+    renderSettingsDialog();
+    if (R.view === "racing" && R.current && !R.solved && !R.raceOver) {
+      R.choices = pickChoices(R.current, S.choiceCount, S.difficulty, getActivePool());
+      R.tuckedWords.clear();
+      R.tries = 0;
+      renderChoices();
+      R.pendingReadOnClose = true;
+    }
+  });
+
+  el.countChoices.addEventListener("click", e => {
+    const b = e.target.closest("[data-count]");
+    if (!b) return;
+    const count = Number(b.dataset.count);
+    if (S.choiceCount === count) return;
+    S.choiceCount = count;
+    saveState();
+    renderSettingsDialog();
+    if (R.view === "racing" && R.current && !R.solved && !R.raceOver) {
+      R.choices = pickChoices(R.current, S.choiceCount, S.difficulty, getActivePool());
+      R.tuckedWords.clear();
+      R.tries = 0;
+      renderChoices();
+      R.pendingReadOnClose = true;
+    }
+  });
+
+  el.toggleReadWords.addEventListener("click", () => {
+    S.readWordsAloud = !S.readWordsAloud;
+    saveState();
+    renderSettingsDialog();
+    R.pendingReadOnClose = S.readWordsAloud;
+  });
+
+  el.togglePhonics.addEventListener("click", () => {
+    S.showPhonics = !S.showPhonics;
+    saveState();
+    renderSettingsDialog();
+    if (R.view === "racing") {
+      el.wordsList.querySelectorAll(".word-card").forEach(btn => {
+        const w = btn.dataset.word;
+        const entry = R.choices.find(c => c.word === w);
+        if (entry) btn.innerHTML = wordInnerHTML(entry);
+      });
+    }
+  });
+
+  el.toggleSpeakPic.addEventListener("click", () => {
+    S.speakOnPicture = !S.speakOnPicture;
+    saveState();
+    renderSettingsDialog();
+  });
+
+  el.toggleAutoNext.addEventListener("click", () => {
+    S.autoNext = !S.autoNext;
+    saveState();
+    renderSettingsDialog();
+  });
+
+  el.testVoiceBtn.addEventListener("click", () => {
+    getAC();
+    if (!S.soundOn) {
+      S.soundOn = true;
+      saveState();
+      renderSoundBtn();
+    }
+    Voice.playSequence([{ id: "welcome", text: READING_VOICE.script.welcome }]);
+  });
+
+  el.resetBtn.addEventListener("click", () => {
+    if (!R.resetArmed) {
+      R.resetArmed = true;
+      el.resetBtn.classList.add("confirm");
+      el.resetBtn.textContent = "Tap again to reset";
+      clearTimeout(R.resetTimer);
+      R.resetTimer = setTimeout(() => {
+        R.resetArmed = false;
+        el.resetBtn.classList.remove("confirm");
+        el.resetBtn.textContent = "Reset progress";
+      }, 4000);
+      return;
+    }
+    clearTimeout(R.resetTimer);
+    R.resetArmed = false;
+    S.defeated = {};
+    S.totalRacesWon = 0;
+    S.totalStars = 0;
+    S.wordStars = {};
+    saveState();
+    renderCrownShelf();
+    renderLobby();
+    el.resetBtn.classList.remove("confirm");
+    el.resetBtn.textContent = "Reset progress";
+    renderSettingsDialog();
+  });
+
+  // Keyboard shortcuts (1-5 select word, H hint, M mute, Enter/Space launch or advance)
+  document.addEventListener("keydown", e => {
+    if (el.grownDialog.open) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || "";
+    const k = e.key.toLowerCase();
+
+    if (k === "m") {
+      e.preventDefault();
+      el.soundBtn.click();
+      return;
+    }
+    if (k === "h" && R.view === "racing" && !R.solved && !R.raceOver) {
+      e.preventDefault();
+      applyGentleHint(true);
+      return;
+    }
+    if (R.view === "racing" && !R.solved && !R.raceOver && k >= "1" && k <= "5") {
+      const idx = Number(k) - 1;
+      const btn = el.wordsList.querySelector(`[data-index="${idx}"]`);
+      if (btn) {
+        e.preventDefault();
+        btn.click();
+      }
+      return;
+    }
+    if ((e.key === "Enter" || e.key === " ") && tag !== "BUTTON" && tag !== "A") {
+      if (R.view === "lobby") {
+        e.preventDefault();
+        el.startRaceBtn.click();
+      } else if (R.view === "finish") {
+        e.preventDefault();
+        el.primaryFinishBtn.click();
+      } else if (R.view === "racing" && R.solved) {
+        e.preventDefault();
+        el.nextBtn.click();
+      }
+    }
+  });
+
+  // ---------- Initial Boot ----------
+  renderCrownShelf();
+  renderModeTag();
+  renderSoundBtn();
+  renderBuddyButton();
+  renderLobby();
+  showView("lobby");
+})();
+</script>
+</body>
+</html>

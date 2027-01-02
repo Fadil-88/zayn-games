@@ -20,7 +20,7 @@
 --show:"Racing Sans One","Arial Black",sans-serif;--body:"Baloo 2","Trebuchet MS",sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.3 var(--body);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;position:fixed;inset:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.3 var(--body);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;position:fixed;inset:0 0 auto;height:100dvh}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
@@ -38,6 +38,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <div class="top">
   <a class="ic" id="home" href="../" aria-label="Back to Zayn's Arcade"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/></svg></a>
+  <button class="ic" id="full" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   <button class="ic" id="gfx" style="width:auto;padding:0 12px" aria-label="Graphics quality">High</button>
   <button class="ic" id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   <button class="ic" id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -67,6 +68,8 @@ h1{margin:0;font:400 clamp(33px,9vw,64px)/.95 var(--show);text-shadow:0 0 22px v
  #go{grid-column:2;grid-row:2;align-self:end;justify-self:end;margin:0}
 }
 @media (orientation:landscape) and (max-height:430px){#opts{gap:3px;padding:8px 12px}.seg button{min-height:42px}#menu{padding-top:calc(6px + var(--t));padding-bottom:calc(8px + var(--b))}#wins{font-size:14px;margin:0}}
+@media (orientation:landscape) and (max-height:345px){h1{font-size:28px}header{display:flex;align-items:baseline;gap:12px}h1{white-space:nowrap}#wins{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#menu{padding-top:4px;padding-bottom:6px}#opts{gap:2px;padding:5px 12px;border-radius:16px}.seg button{min-height:37px;border-radius:11px}.sw i{width:25px;height:25px}.big{min-height:52px}}
+@media (orientation:portrait) and (max-width:620px){header{padding-top:50px}}
 </style>
 <main id="menu">
   <header><h1>Glow Goal</h1><p id="wins">Knock the giant ball into the Robo Rexes' goal</p></header>
@@ -158,7 +161,8 @@ const grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},rush:{value:0},t:c
     c+=(fract(sin(dot(u+fract(t),vec2(12.9898,78.233)))*43758.5453)-.5)*.014;gl_FragColor=vec4(c,1.);}`});
 comp.addPass(new T.RenderPass(scene,cam));comp.addPass(bloom);comp.addPass(new T.OutputPass());comp.addPass(grade);
 let high=save.gfx!=='Low', res=1.75, W=1,H=1;
-function size(){W=innerWidth||1;H=innerHeight||1;const pr=min(devicePixelRatio||1,high?res:1);
+/* use only the part of the page that the browser bars leave visible */
+function size(){const v=window.visualViewport,z=v&&abs(v.scale-1)<.01;W=innerWidth||1;H=(z?min(innerHeight,Math.round(v.height)):innerHeight)||1;document.body.style.height=H+'px';const pr=min(devicePixelRatio||1,high?res:1);
   R.setPixelRatio(pr);R.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);cam.aspect=W/H;
   partMat.uniforms.k.value=crowdMat.uniforms.k.value=H*pr*.9;
   if(floor){const m=high?.6:.35;floor.getRenderTarget().setSize(max(2,W*pr*m|0),max(2,H*pr*m|0))}frame()}
@@ -482,6 +486,11 @@ function setPause(p){if(state==='menu'||state==='end')return;paused=p;$('paused'
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);ac&&ac.suspend()}else ac&&ac.resume()});addEventListener('blur',()=>{for(const k in key)key[k]=false});
 $('pause').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=$('back').onclick=garage;$('go').onclick=$('again').onclick=e=>{e.currentTarget.blur();start()};
 function muteUI(){$('mute').setAttribute('aria-pressed',!save.mute);$('waves').setAttribute('d',save.mute?'M17 9l5 6M22 9l-5 6':'M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12')}
+/* full screen: hides the browser bars; the button stays hidden where the browser can't do it */
+const root=document.documentElement,goFull=root.requestFullscreen||root.webkitRequestFullscreen,isFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(goFull&&(document.fullscreenEnabled||document.webkitFullscreenEnabled))$('full').hidden=false;
+$('full').onclick=e=>{e.currentTarget.blur();try{const q=isFull()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):goFull.call(root,{navigationUI:'hide'});q&&q.catch&&q.catch(()=>{})}catch(x){}};
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{const f=!!isFull();$('full').setAttribute('aria-label',f?'Exit full screen':'Full screen');$('full').querySelector('path').setAttribute('d',f?'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5');size()});
 $('mute').onclick=e=>{save.mute=!save.mute;store();muteUI();wake();if(master)master.gain.value=save.mute?0:.5;e.currentTarget.blur()};
 function setGfx(h,user){high=h;if(user){save.gfx=h?'High':'Low';store()}$('gfx').textContent=h?'High':'Low';$('gfx').setAttribute('aria-label','Graphics: '+(h?'High':'Low'));if(user&&h)res=1.75;size()}
 $('gfx').onclick=e=>{setGfx(!high,true);e.currentTarget.blur()};
@@ -533,7 +542,7 @@ function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;let 
   acc+=dt*(state==='goal'?slow:1);let n=0;while(acc>1/120&&n++<12){step(1/120);acc-=1/120}if(n>12)acc=0;
   draw(dt)}
 let hudT=-1;
-setup();wins();muteUI();pads4();setGfx(high);addEventListener('resize',size);document.fonts&&document.fonts.load('40px "Racing Sans One"').then(()=>{if(state==='menu')setup()}).catch(()=>{});
+setup();wins();muteUI();pads4();setGfx(high);addEventListener('resize',size);window.visualViewport&&visualViewport.addEventListener('resize',size);document.fonts&&document.fonts.load('40px "Racing Sans One"').then(()=>{if(state==='menu')setup()}).catch(()=>{});
 requestAnimationFrame(t=>{last=t;loop(t)});
 window.glowGoal={get s(){return{state,sa,sb,time,me,bot,ball,high}},step,set(k,v){save[k]=v;setup()},ready(){state='play';cd=0;clock=0}};
 }

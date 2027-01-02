@@ -239,6 +239,44 @@ export class HUDController {
       this.syncSettingsUI();
     });
 
+    // Full screen toggle (stays hidden where the browser does not support Fullscreen API)
+    const btnFull = this.$('btnFull');
+    const fullIcon = this.$('fullIcon');
+    const docEl = document.documentElement;
+    const reqFull = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+    const exitFull = document.exitFullscreen || document.webkitExitFullscreen;
+    const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (btnFull && reqFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+      btnFull.hidden = false;
+      btnFull.addEventListener('click', (e) => {
+        this.audio.wake();
+        this.audio.playClick();
+        e.currentTarget.blur();
+        try {
+          const res = isFull()
+            ? exitFull.call(document)
+            : (reqFull === docEl.requestFullscreen ? reqFull.call(docEl, { navigationUI: 'hide' }) : reqFull.call(docEl));
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch {}
+      });
+      const syncFullUI = () => {
+        const active = isFull();
+        btnFull.setAttribute('aria-pressed', String(active));
+        btnFull.setAttribute('aria-label', active ? 'Exit full screen' : 'Full screen');
+        if (fullIcon) {
+          fullIcon.setAttribute(
+            'd',
+            active
+              ? 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'
+              : 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'
+          );
+        }
+        this.game?.onResize();
+      };
+      document.addEventListener('fullscreenchange', syncFullUI);
+      document.addEventListener('webkitfullscreenchange', syncFullUI);
+    }
+
     // Primary RACE button
     this.$('btnRace').addEventListener('click', (e) => {
       e.currentTarget.blur();

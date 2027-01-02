@@ -91,6 +91,7 @@ export class TurboGame {
     this.enterGarage();
 
     window.addEventListener('resize', () => this.onResize());
+    window.visualViewport?.addEventListener('resize', () => this.onResize());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (this.mode === 'racing' || this.mode === 'countdown') this.setPaused(true);
@@ -134,7 +135,14 @@ export class TurboGame {
   }
 
   onResize() {
-    const { h, pr } = this.pipeline.resize(window.innerWidth, window.innerHeight);
+    const vv = window.visualViewport;
+    const unzoomed = vv && Math.abs(vv.scale - 1) < 0.01;
+    const w = window.innerWidth || 1;
+    const h = (unzoomed ? Math.min(window.innerHeight, Math.round(vv.height)) : window.innerHeight) || 1;
+    this.viewW = w;
+    this.viewH = h;
+    document.body.style.height = `${h}px`;
+    const { pr } = this.pipeline.resize(w, h);
     this.particles.setViewportScale(h * pr);
   }
 
@@ -305,13 +313,15 @@ export class TurboGame {
     this.clockUniform.value = this.elapsed % 10000;
 
     if (this.mode === 'garage') {
+      const vw = this.viewW || window.innerWidth;
+      const vh = this.viewH || window.innerHeight;
       this.garageScene.update(dt, this.elapsed, this.reducedMotion);
       this.cameraRig.updateGarage(
         dt,
-        window.innerWidth / Math.max(1, window.innerHeight),
+        vw / Math.max(1, vh),
         this.reducedMotion,
-        window.innerWidth,
-        window.innerHeight
+        vw,
+        vh
       );
       this.pipeline.render(this.cameraRig.dofStrength, 0);
       return;
@@ -357,7 +367,9 @@ export class TurboGame {
     this._syncVisuals(dt);
 
     // Update camera
-    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const vw = this.viewW || window.innerWidth;
+    const vh = this.viewH || window.innerHeight;
+    const aspect = vw / Math.max(1, vh);
     if (this.mode === 'finished') {
       this.cameraRig.updateVictory(dt, this.player, this.reducedMotion);
     } else if (this.player) {

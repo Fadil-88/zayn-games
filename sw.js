@@ -1,8 +1,34 @@
 // Zayn's Arcade offline helper (service worker).
 // First visit: saves every game on the device. Online: always loads the newest version (and saves it).
 // Offline: plays from the saved copy. When adding a new game, add its folder to GAMES below.
-const CACHE = "zayn-arcade-v19";
-const GAMES = ["party", "glowgoal", "solar", "dino", "nebula", "nebula2", "chess", "times", "spelling", "balloons", "nails", "flying", "wordsearch", "sudoku", "reading", "racing", "year"];
+const CACHE = "zayn-arcade-v20";
+const GAMES = ["turbo", "party", "glowgoal", "solar", "dino", "nebula", "nebula2", "chess", "times", "spelling", "balloons", "nails", "flying", "wordsearch", "sudoku", "reading", "racing", "year"];
+const TURBO_FILES = [
+  "turbo/styles.css",
+  "turbo/vendor/three-kit.js",
+  "turbo/js/main.js",
+  "turbo/js/core/config.js",
+  "turbo/js/core/audio.js",
+  "turbo/js/core/input.js",
+  "turbo/js/core/game.js",
+  "turbo/js/rendering/pipeline.js",
+  "turbo/js/rendering/particles.js",
+  "turbo/js/rendering/decals.js",
+  "turbo/js/rendering/shaders/roadShader.js",
+  "turbo/js/rendering/shaders/waterShader.js",
+  "turbo/js/rendering/shaders/foliageShader.js",
+  "turbo/js/rendering/shaders/skyShader.js",
+  "turbo/js/rendering/shaders/effectsShader.js",
+  "turbo/js/physics/spline.js",
+  "turbo/js/physics/vehiclePhysics.js",
+  "turbo/js/physics/cameraRig.js",
+  "turbo/js/garage/carModels.js",
+  "turbo/js/garage/garageScene.js",
+  "turbo/js/levels/trackData.js",
+  "turbo/js/levels/levelBuilder.js",
+  "turbo/js/ai/aiController.js",
+  "turbo/js/ui/hud.js"
+];
 const READING_AUDIO_FILES = [
   "reading/audio/welcome.mp3",
   "reading/audio/guide_prompt.mp3",
@@ -67,7 +93,7 @@ const PARTY_FILES = [
   "party/js/games/pack_skill.js",
   "party/js/games/pack_tabletop.js"
 ];
-const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "spelling/words.js", "reading/words.js", "glowgoal/three-kit.js", ...READING_AUDIO_FILES, ...PARTY_FILES, ...GAMES.map(g => g + "/")];
+const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "spelling/words.js", "reading/words.js", "glowgoal/three-kit.js", ...TURBO_FILES, ...READING_AUDIO_FILES, ...PARTY_FILES, ...GAMES.map(g => g + "/")];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {cache: "reload"})).catch(() => {})))).then(() => self.skipWaiting()));

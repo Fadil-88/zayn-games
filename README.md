@@ -4,6 +4,7 @@ Browser games made by Zayn and Claude. Play them at **https://fadil-88.github.io
 
 | Game | Link | For |
 | --- | --- | --- |
+| Turbo Horizon | [/turbo/](https://fadil-88.github.io/zayn-games/turbo/) | Mobile-first 3D arcade car racing against 5 AI rivals: interactive 3D garage with 4 sculpted car classes (Street Tuner, Muscle Car, Off-Road Rally, Hypercar), 5 worlds (Neon City, Red Rock Canyons, Deep Space, Tropical Beach &amp; Alpine Mountain Pass), HDR shaders, drifting mini-turbos, High/Medium/Low graphics |
 | Party Arena (1–4 Players) | [/party/](https://fadil-88.github.io/zayn-games/party/) | 40 pure 1-button party mini-games across Action, Sports, Racing, Party & Skill categories (Tanks, Sumo, Golf, Pinball, Gravity Run, Knife Throw, Racers, Soccer & more) with big kid-friendly visuals, Zayn, Zahra, Daddy & Human profiles, AI bots, Cup Tournaments & Superheroes vs Villains Teams Mode (`2v2` or any combo) |
 | Glow Goal | [/glowgoal/](https://fadil-88.github.io/zayn-games/glowgoal/) | 3D neon car soccer against the Robo Rexes: 4 cars (including a pink and purple Princess car with a crown), 3 arenas, 4 levels from Practice to Hard, High and Low graphics |
 | Zayn's Solar System Builder | [/solar/](https://fadil-88.github.io/zayn-games/solar/) | Space sandbox & mini-games: spinning 3D lit planets & stars, flyable rocket with upgrades & Stardust, 2D Surface Rover, Slingshot Gravity Golf (8 holes), Asteroid Defense, supernovae, Life Zones, Space Book, wormholes & 20 missions |

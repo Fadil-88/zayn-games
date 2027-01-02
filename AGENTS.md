@@ -37,12 +37,14 @@
   - `glowgoal/three-kit.js` — three.js packed for offline play. `glowgoal/README.md` explains how to rebuild it.
   - `spelling/words.js` — separate word-list file so school lists can be swapped without editing `spelling/index.html`.
   - `reading/words.js` (+ `reading/audio/*.mp3`) — separate book sections, custom SVG artwork, and Daddy's 40 voice recordings so new book sections and clips can be added cleanly without editing `reading/index.html`. (Shared directly by `racing/index.html` as well!)
+  - `turbo/` — modular native ES modules under `turbo/js/` (`core/`, `rendering/shaders/`, `physics/`, `ai/`, `levels/`, `garage/`, `ui/`) + offline Three.js ESM bundle `turbo/vendor/three-kit.js`. `turbo/README.md` explains how to rebuild the bundle.
   - `party/js/` — modular native ES modules (no bundler) powering the 40-game Party Arena (`config.js`, `engine.js`, `controls.js`, `audio.js`, `main.js`, plus `games/*.js`).
 
-### Active Games (17 Folders — Preserve Unrelated Games Untouched)
+### Active Games (18 Folders — Preserve Unrelated Games Untouched)
 
 | Folder | Game | Structure |
 | --- | --- | --- |
+| `turbo/` | Turbo Horizon (3D arcade racing, 4 car classes, 5 worlds) | `index.html` + `styles.css` + `vendor/three-kit.js` + ES modules under `turbo/js/` |
 | `party/` | Party Arena (1–4 Players, 40 mini-games) | `index.html` + `styles.css` + ES modules under `party/js/` |
 | `glowgoal/` | Glow Goal (3D neon car soccer) | `index.html` + `three-kit.js` |
 | `solar/` | Zayn's Solar System Builder | Single-file `index.html` |

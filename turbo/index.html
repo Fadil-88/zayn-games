@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Turbo Horizon — 3D Arcade Racer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Turbo Horizon">
+<meta name="theme-color" content="#070a14">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23102654'/%3E%3Cstop offset='1' stop-color='%23070a14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='96' height='96' rx='18' fill='url(%23g)'/%3E%3Cpath d='M10 74L34 44h28l24 30' fill='none' stroke='%2300e5ff' stroke-width='4'/%3E%3Cpath d='M22 72c2-12 9-18 26-18s24 6 26 18z' fill='%23ff6b1a'/%3E%3Cpath d='M34 58c3-6 7-8 14-8s11 2 14 8z' fill='%23091426'/%3E%3Ccircle cx='34' cy='70' r='5' fill='%23fff6c2'/%3E%3Ccircle cx='62' cy='70' r='5' fill='%23fff6c2'/%3E%3C/svg%3E">
+<script data-goatcounter="https://zayngames.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Racing+Sans+One&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="view" aria-label="Turbo Horizon 3D racing viewport"></canvas>
+
+<!-- Top Utility Controls -->
+<div class="top-bar">
+  <a class="ic" id="btnHome" href="../" aria-label="Back to Zayn's Arcade">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/></svg>
+    <span class="home-label">Arcade</span>
+  </a>
+  <button type="button" class="ic" id="btnQuality" aria-label="Switch graphics quality">GFX: High</button>
+  <button type="button" class="ic ic-sq" id="btnMute" aria-label="Toggle sound" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="muteWaves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+  </button>
+  <button type="button" class="ic ic-sq" id="btnPause" aria-label="Pause race" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+  </button>
+</div>
+
+<!-- 3D Turntable Garage Showroom UI -->
+<main id="garage">
+  <header class="garage-header">
+    <h1>Turbo Horizon</h1>
+    <span class="wins-pill" id="winsBadge">Drag car to spin</span>
+  </header>
+
+  <section class="garage-panel" aria-label="Garage and Circuit Setup">
+    <div>
+      <p class="section-label">1. Choose Car Class</p>
+      <div class="car-grid" id="carGrid" role="group" aria-label="Car classes"></div>
+    </div>
+
+    <div class="car-info">
+      <h2 id="carTitle">Drift Viper — Street Tuner</h2>
+      <p id="carTagline"></p>
+      <div class="stat-bars" id="statBars"></div>
+    </div>
+
+    <div>
+      <p class="section-label">Clearcoat Paint</p>
+      <div class="paint-row" id="paintRow" role="group" aria-label="Car paint colors"></div>
+    </div>
+
+    <div>
+      <p class="section-label">2. Choose Circuit (5 Worlds)</p>
+      <div class="track-list" id="trackList" role="group" aria-label="Race circuits"></div>
+    </div>
+
+    <div>
+      <p class="section-label">Difficulty &amp; Controls</p>
+      <div class="settings-strip" role="group" aria-label="Difficulty">
+        <button type="button" class="mini-btn" data-diff="Easy">Easy</button>
+        <button type="button" class="mini-btn" data-diff="Medium">Medium</button>
+        <button type="button" class="mini-btn" data-diff="Hard">Hard</button>
+      </div>
+      <div class="settings-strip" style="margin-top:6px">
+        <button type="button" class="mini-btn" id="btnControlMode">Steer: Buttons</button>
+        <button type="button" class="mini-btn" id="btnAutoGas">Auto-Gas: ON</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="garage-cta">
+    <button type="button" class="btn-primary" id="btnRace">RACE ▶</button>
+  </div>
+</main>
+
+<!-- Live Race HUD & Mobile Touch Controls -->
+<div id="hud" hidden>
+  <div class="hud-top-left">
+    <div class="rank-box">
+      <b id="hudRank">1ST</b>
+      <span>OF 6</span>
+    </div>
+    <div class="lap-box">
+      <span id="hudLap">LAP 1/3</span>
+      <span id="hudTimer">00:00.0</span>
+    </div>
+  </div>
+
+  <div class="keys-hint"><b>WASD / Arrows</b> Steer &amp; Drive · <b>Space</b> Drift · <b>Shift</b> Nitro · <b>P</b> Pause</div>
+
+  <div class="minimap-wrap" aria-hidden="true">
+    <canvas id="miniMap" width="120" height="120"></canvas>
+  </div>
+
+  <div id="hudBanner" role="status" aria-live="polite" hidden></div>
+  <div id="wrongWay" role="alert" hidden>↺ WRONG WAY!</div>
+
+  <div class="speed-cluster">
+    <div class="drift-bar" id="driftWrap"><div id="driftFill"></div></div>
+    <div class="speed-pill"><span id="hudSpeed">0</span><small>KM/H</small></div>
+  </div>
+
+  <!-- Left Steering Controls (Mode 1: Buttons, Mode 2: Virtual Joystick, Mode 3: Tilt) -->
+  <div class="steer-buttons" id="steerButtons">
+    <button type="button" class="touch-btn" id="btnLeft" aria-label="Steer Left">◀</button>
+    <button type="button" class="touch-btn" id="btnRight" aria-label="Steer Right">▶</button>
+  </div>
+
+  <div class="joy-zone" id="joyZone" hidden aria-label="Steering joystick">
+    <div class="joy-ring" id="joyRing"><div class="joy-nub" id="joyNub"></div></div>
+  </div>
+
+  <div class="tilt-bar" id="tiltIndicator" hidden aria-hidden="true">
+    <div id="tiltPip"></div>
+  </div>
+
+  <!-- Right Action Controls: Optional Gas, Brake/Drift, and Nitro Gauge -->
+  <div class="action-pad">
+    <button type="button" class="touch-btn gas-btn" id="btnGas" aria-label="Accelerate" hidden>GAS</button>
+    <button type="button" class="touch-btn drift-btn" id="btnDrift" aria-label="Brake and Drift">DRIFT</button>
+    <button type="button" class="touch-btn nitro-btn" id="btnNitro" aria-label="Nitro Boost">
+      <svg viewBox="0 0 92 92" aria-hidden="true">
+        <circle cx="46" cy="46" r="40" />
+        <circle id="nitroArc" cx="46" cy="46" r="40" />
+      </svg>
+      <span>NITRO</span>
+    </button>
+  </div>
+</div>
+
+<!-- Accessible Native Pause Dialog -->
+<dialog class="modal" id="pauseDialog" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle">Paused</h2>
+  <div class="modal-stack">
+    <button type="button" class="btn-primary" id="btnResume">Resume Race</button>
+    <div class="modal-row">
+      <button type="button" class="mini-btn" id="btnPauseControl">Steering: Buttons</button>
+      <button type="button" class="mini-btn" id="btnPauseAutoGas">Auto-Gas: ON</button>
+      <button type="button" class="mini-btn" id="btnPauseQuality">Graphics: High</button>
+    </div>
+    <div class="modal-row">
+      <button type="button" class="btn-secondary" id="btnRestart">Restart</button>
+      <button type="button" class="btn-secondary" id="btnQuitGarage">Garage</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Accessible Native Finish Results Dialog -->
+<dialog class="modal" id="resultsDialog" aria-labelledby="resTitle">
+  <h2 id="resTitle">🏆 1ST PLACE!</h2>
+  <div class="res-stars" id="resStars" aria-hidden="true">★★★</div>
+  <p class="res-sub" id="resSub"></p>
+  <table class="res-table">
+    <caption class="visually-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden">Final Race Standings</caption>
+    <tbody id="resTable"></tbody>
+  </table>
+  <div class="modal-stack">
+    <button type="button" class="btn-primary" id="btnNextTrack">Next Circuit ▶</button>
+    <div class="modal-row">
+      <button type="button" class="btn-secondary" id="btnRaceAgain">Race Again</button>
+      <button type="button" class="btn-secondary" id="btnResultsGarage">Garage</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="error-overlay" id="webglError" hidden>
+  <h2>3D Graphics Unavailable</h2>
+  <p>This browser could not start WebGL. Try opening Turbo Horizon in Safari, Chrome, or Edge.</p>
+  <a class="btn-secondary" href="../">Back to Zayn's Arcade</a>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

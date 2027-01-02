@@ -15,21 +15,36 @@
 
 ---
 
-## 2. Zero-Build Static Architecture
+## 2. Build for the Best Result
 
-- **100% static HTML, CSS, and vanilla JavaScript.** No npm, no `package.json`, no bundlers, no frameworks, and no build step.
-- **Offline PWA:** [sw.js](sw.js) precaches every game on first visit (`CACHE = "zayn-arcade-v17"` at time of writing) alongside [manifest.webmanifest](manifest.webmanifest).
-- **Default game structure:** One self-contained `<folder>/index.html` with inline `<style>`, inline `<script>`, inline SVG artwork, and synthesized Web Audio sound effects.
-- **Intentional exceptions:**
+**Graphics and ambition come first.** Every new game should look like something from a professional studio. Use the full power of the device, and don't simplify the look to save file size, code size or effort.
+
+- **Use any tools that help:** libraries, game engines, physics engines, shaders, 3D models, textures, recorded sound, npm and build steps.
+
+  | Kind of game | Recommended start |
+  | --- | --- |
+  | 3D | three.js with physically based materials, custom shaders and post-processing. [glowgoal/](glowgoal/index.html) is the example to learn from and beat |
+  | 3D with stacking, tumbling or realistic crashes | The same, plus a physics engine such as Rapier |
+  | 2D action | PixiJS or Phaser with WebGL lighting, particles and layered backgrounds, or a well-finished Canvas 2D game |
+  | Puzzle, word, board or quiz | HTML, CSS and JavaScript with rich illustration, motion and sound |
+
+- **Use the newest stable version** of a library, and keep a copy in the repo so the game also plays offline.
+- **Big games are welcome.** If a game takes more than a moment to load, show a good-looking progress screen.
+- **How the site works:** GitHub Pages serves finished files. If a game has a build step, commit the source and the built files, and put the build command in the game's own `README.md`. The repo is public, so never commit passwords or keys.
+- **Offline:** [sw.js](sw.js) saves every game on the first visit, alongside [manifest.webmanifest](manifest.webmanifest).
+- **Game structure:** Each game has its own folder with an `index.html`, and as many other files as it needs.
+- **Games with more than one file:**
+  - `glowgoal/three-kit.js` — three.js packed for offline play. `glowgoal/README.md` explains how to rebuild it.
   - `spelling/words.js` — separate word-list file so school lists can be swapped without editing `spelling/index.html`.
   - `reading/words.js` (+ `reading/audio/*.mp3`) — separate book sections, custom SVG artwork, and Daddy's 40 voice recordings so new book sections and clips can be added cleanly without editing `reading/index.html`. (Shared directly by `racing/index.html` as well!)
   - `party/js/` — modular native ES modules (no bundler) powering the 40-game Party Arena (`config.js`, `engine.js`, `controls.js`, `audio.js`, `main.js`, plus `games/*.js`).
 
-### Active Games (16 Folders — Preserve Unrelated Games Untouched)
+### Active Games (17 Folders — Preserve Unrelated Games Untouched)
 
 | Folder | Game | Structure |
 | --- | --- | --- |
 | `party/` | Party Arena (1–4 Players, 40 mini-games) | `index.html` + `styles.css` + ES modules under `party/js/` |
+| `glowgoal/` | Glow Goal (3D neon car soccer) | `index.html` + `three-kit.js` |
 | `solar/` | Zayn's Solar System Builder | Single-file `index.html` |
 | `flying/` | Sky Flyers | Single-file `index.html` |
 | `dino/` | Dino Chase | Single-file `index.html` |
@@ -50,7 +65,7 @@
 
 ## 3. Child-Friendly Design & Technical Standards
 
-1. **Big, clear, high-contrast visuals:** Use generous typography (`Baloo 2` Google Font with playful rounded system fallbacks), oversized icons/entities, strong figure-ground contrast, and clean spacing so young kids can read and play effortlessly on both tablets and laptops.
+1. **Big, clear, high-contrast visuals:** Use generous typography that suits the game's own style (`Baloo 2` is a good default for body text), large icons and characters, strong figure-ground contrast, and clean spacing so young kids can read and play effortlessly on both tablets and laptops.
 2. **Touch-first + keyboard support:** Minimum `44–54px` tap targets, `viewport-fit=cover` with `env(safe-area-inset-*)` padding, `touch-action` tuned so controls never scroll/zoom accidentally, plus keyboard controls where applicable.
 3. **Responsive & collision-free layouts:** Verify **zero horizontal overflow** and **zero HUD/button/canvas overlap** at both desktop/tablet (`1280×800`) and mobile landscape (`844×390`), plus phone portrait if the game is playable in portrait.
 4. **Standard `<folder>/index.html` boilerplate:**
@@ -58,8 +73,63 @@
    - Inline SVG data-URI favicon.
    - Play counter: `<script data-goatcounter="https://zayngames.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`
    - Clear `← Arcade` / `🏠 Arcade` link (`href="../"`) back to the hub.
-5. **Audio & persistence:** Use synthesized Web Audio API sound effects with a visible Mute toggle (no external MP3/WAV files). Store progress/trophies in `localStorage` under a descriptive versioned key and migrate older keys safely when changing schemas.
+5. **Audio & persistence:** Every game has sound and a visible Mute toggle. Code-made sounds or audio files are both fine; audio files must be original or licensed for reuse, and kept in the repo. Store progress/trophies in `localStorage` under a descriptive versioned key and migrate older keys safely when changing schemas.
 6. **Accessibility basics:** Semantic `<button>` elements, clear `aria-label` / `aria-pressed` / `role="alert"` attributes, visible `:focus-visible` outlines, and `@media (prefers-reduced-motion: reduce)` support.
+
+---
+
+## 3A. Quality Bar: How to Get the Glow Goal Standard Every Time
+
+The first version of Glow Goal was turned down: box-shaped cars, flat walls and one plain glow. The second, built with the steps below, was approved. **Start at the second standard.**
+
+### How to work
+
+1. **Find the target.** Use the picture or video Fadil gives you. If there isn't one, write down what a top studio version of this game would look like.
+2. **Study it up close.** Zoom in on single frames. List what makes it look expensive: shapes, materials, light, reflections, background, movement.
+3. **Choose a direction.** One memorable idea, about 3 main colors, a mood, and lettering that fits. Give each game its own look, and don't reuse Glow Goal's neon style by default.
+4. **Build the best-looking version first.** Don't deliver a simple version and offer to improve it later.
+5. **Compare side by side.** Put your own screenshots next to the target. List the 3 weakest things, fix them, and repeat until it holds up. Expect at least 3 rounds.
+
+### What 3D games should have
+
+- **Real shapes.** Smooth, curved bodies made from cross-sections, rounded edges and sculpted parts. Nothing important should be a plain box, cylinder or sphere.
+- **Fine detail.** Wheels with spokes, lamps, trims, vents, seams. Players look at the hero car or character all the time, so give it the most detail.
+- **Rich materials.** Physically based paint, metal, glass and rubber, with clear coat where it suits and an environment map made from the game's own lights.
+- **Light that touches things.** Light from lamps, flames, pickups and the ball should spill onto the floor and nearby objects.
+- **Reflections** on shiny floors, water and glass, softened so they look natural.
+- **A whole world.** Curved or layered scenery, a living background (crowds, clouds, traffic, creatures) and a proper sky. No empty space or flat backdrops.
+- **Moving surfaces.** Animated light boards, water, energy fields and flags, made with shaders so they stay sharp.
+- **A finished picture.** HDR rendering, selective glow, tone mapping, color grading, darker corners, and motion or zoom blur for speed. Keep dark areas truly dark, so the bright parts stand out and nothing looks milky.
+
+### What 2D games should have
+
+- Detailed original artwork with light, shade and texture, not plain circles and rectangles.
+- Several background layers that move at different speeds, plus weather, glow, shadows and particles.
+- Characters that squash, stretch, blink and react.
+- Smooth animated menus and changes between screens, in the same style as the game.
+
+### How every game should feel
+
+- **Everything reacts** with a picture effect and a sound: hits, jumps, pickups, wins and button taps. The biggest moment gets the biggest effect.
+- **Smooth control.** Speed builds and fades naturally, and the camera follows without jerking.
+- **Quick start.** A child is playing within 2 taps, with one short hint at a time.
+- **Right level.** A beginner can win on Easy. Harder levels are a real challenge.
+- **Reasons to come back.** Choices that change the look, unlocks, stars, best scores and tougher rivals. Include choices both Zayn and Zahra will love.
+- **Original and child-friendly.** Our own characters, names, art and sounds. Cartoon action only, never blood or frightening content.
+
+### High and Low graphics
+
+- **High is the real game.** Design for it, and use everything the device can do. Never water down High to suit a weaker device.
+- **Low is the fallback.** It keeps the same style with fewer effects, so older tablets can play too.
+- If a game runs slowly, lower the picture sharpness first, then fewer effects. Keep High if the player chose it.
+
+### Before showing it
+
+- Take real screenshots of the menu, normal play and the biggest moment, in High and Low, on a laptop, a phone sideways and a phone upright.
+- Check that every character, rival and object can be seen in normal play, not only that its numbers are right.
+- Play full rounds on every level, and check who wins.
+- Test touch and keyboard, pause, mute, losing and replaying.
+- Say plainly what was not tested, such as a real iPhone.
 
 ---
 
@@ -67,7 +137,7 @@
 
 Every new game folder name must be **lowercase with no spaces** (e.g., `races/`). Update all 5 places together in the same commit:
 
-1. **Create the game:** Add `<folder>/index.html` (plus extra JS/CSS files only if genuinely modular).
+1. **Create the game:** Add `<folder>/index.html` and any other files the game needs.
 2. **Update root [index.html](index.html):**
    - Add a cabinet card `<a class="game <class>" href="<folder>/">...</a>` with an inline SVG icon and matching pill button rule (`a.game.<class> i { ... }`).
    - Add `"<folder>/"` to the offline-check array inside the bottom `<script>` (`caches.open(k)...Promise.all([...])`).
@@ -102,7 +172,7 @@ If editing **Party Arena**, preserve these behaviors:
 
 1. **Scope tightly:** Change only the files needed for the requested task. Never refactor or alter unrelated games in passing.
 2. **Readable commit history:** Make one logical change per commit with a clear, plain-English message (e.g., `Add Rocket Math: ...`, `Party Arena: ...`, `Solar System Builder: ...`). Avoid vague messages like `"update"` or `"fix stuff"`.
-3. **Keep git clutter-free:** Never commit OS junk (`.DS_Store`, `Thumbs.db`), editor swaps, `node_modules/`, `.venv/`, temporary logs/screenshots, backup copies, build artifacts, or stray debug `console.log` calls (`.gitignore` enforces baseline hygiene).
+3. **Keep git clutter-free:** Never commit OS junk (`.DS_Store`, `Thumbs.db`), editor swaps, `node_modules/`, `.venv/`, temporary logs/screenshots, backup copies, or stray debug `console.log` calls (`.gitignore` enforces baseline hygiene).
 4. **Self-documenting code:** Open each game's `<style>` or `<script>` with a short 2–3 line comment explaining its layout and game loop (matching existing games). Delete dead/commented-out code instead of leaving it behind.
 5. **Verify before committing:**
    - Run `node --check sw.js` and `node --check` on every added or edited `.js` file.

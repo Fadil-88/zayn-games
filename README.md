@@ -5,6 +5,7 @@ Browser games made by Zayn and Claude. Play them at **https://fadil-88.github.io
 | Game | Link | For |
 | --- | --- | --- |
 | Party Arena (1–4 Players) | [/party/](https://fadil-88.github.io/zayn-games/party/) | 40 pure 1-button party mini-games across Action, Sports, Racing, Party & Skill categories (Tanks, Sumo, Golf, Pinball, Gravity Run, Knife Throw, Racers, Soccer & more) with big kid-friendly visuals, Zayn, Zahra, Daddy & Human profiles, AI bots, Cup Tournaments & Superheroes vs Villains Teams Mode (`2v2` or any combo) |
+| Glow Goal | [/glowgoal/](https://fadil-88.github.io/zayn-games/glowgoal/) | 3D neon car soccer against the Robo Rexes: 4 cars (including a pink and purple Princess car with a crown), 3 arenas, 4 levels from Practice to Hard, High and Low graphics |
 | Zayn's Solar System Builder | [/solar/](https://fadil-88.github.io/zayn-games/solar/) | Space sandbox & mini-games: spinning 3D lit planets & stars, flyable rocket with upgrades & Stardust, 2D Surface Rover, Slingshot Gravity Golf (8 holes), Asteroid Defense, supernovae, Life Zones, Space Book, wormholes & 20 missions |
 | Dino Chase | [/dino/](https://fadil-88.github.io/zayn-games/dino/) | First-person dino adventure, 8 worlds and two bosses |
 | Nebula Raiders | [/nebula/](https://fadil-88.github.io/zayn-games/nebula/) | Classic-style arcade space shooter |
@@ -29,4 +30,4 @@ Most games are a single self-contained `index.html` in their own folder, served 
 
 ## Maintainers & AI Assistants
 
-See **[AGENTS.md](AGENTS.md)** for the full architecture overview, kid-friendly design standards, 5-place checklist for adding a new game, Party Arena invariants, and git cleanliness house rules. (`CLAUDE.md` and `GEMINI.md` point directly to `AGENTS.md`.)
+See **[AGENTS.md](AGENTS.md)** for the full architecture overview, kid-friendly design standards, the graphics quality bar, 5-place checklist for adding a new game, Party Arena invariants, and git cleanliness house rules. (`CLAUDE.md` and `GEMINI.md` point directly to `AGENTS.md`.)
